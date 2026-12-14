@@ -76,6 +76,39 @@ h1{font-size:clamp(30px,5vw,54px);line-height:1.04;letter-spacing:-.035em;font-w
 .chips button{border:1px solid var(--bd);background:color-mix(in srgb,var(--s1) 70%,transparent);border-radius:999px;padding:0 13px;min-height:34px;font-size:13px;color:var(--mute);transition:.15s}
 .chips button:hover{color:var(--ink);border-color:var(--bd2)}
 .hint{margin:16px 0 0;font-size:12.5px;color:var(--faint)}
+/* simple mode: just your request and your prompt */
+#testSec,.rail,#briefSec>h2,#briefSec>.sub,#briefSkel,#briefBody>.col>.card:not(#qCard),#briefBody>.col:last-child,#writeRow .note,.side,#test,#histBtn,#askT,#webT,.edh .fn{display:none!important}
+#briefBody{display:block!important}#briefSec .ch{display:none}#qCard{border-radius:16px}#writeRow{margin-top:12px}
+#work{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important}
+.outg{grid-template-columns:minmax(0,1fr)!important}
+.inner{max-width:860px}
+#outSec>h2{font-size:15px;font-weight:500;color:var(--mute);margin:0 0 2px}
+#outSec>.sub{font-size:13px;margin-bottom:12px}
+.askb{margin:6px 0 18px auto;max-width:78%;width:fit-content;background:var(--s2);border:1px solid var(--bd);padding:11px 15px;border-radius:18px 18px 6px 18px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+.askb small{display:block;color:var(--faint);font-size:12px;margin-top:4px}
+/* sidebar of past prompts, like a chat app */
+.snav{position:fixed;top:56px;left:0;bottom:0;width:264px;display:flex;flex-direction:column;gap:10px;padding:10px 10px 14px;border-right:1px solid var(--bd);background:color-mix(in srgb,var(--bg) 92%,var(--s1));z-index:30;transform:translateX(-100%);visibility:hidden;transition:transform .3s cubic-bezier(.2,.8,.2,1),visibility .3s}
+html.sb .snav{transform:none;visibility:visible}
+html.sb #landing,html.sb #work{margin-left:264px}
+#landing,#work{transition:margin-left .3s cubic-bezier(.2,.8,.2,1)}
+.snew{display:flex;align-items:center;gap:8px;height:38px;padding:0 12px;border-radius:10px;border:1px solid var(--bd2);background:var(--s1);color:var(--ink);font-size:14px;font-weight:500}
+.snew:hover{background:var(--s2)}
+.snq{height:34px;padding:0 11px;border-radius:9px;border:1px solid var(--bd);background:var(--s1);color:var(--ink);font:13px Geist,system-ui,sans-serif;outline:none}
+.snq:focus{border-color:var(--acct)}
+.snh{font-size:11.5px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;color:var(--faint);margin:6px 8px 0}
+.snl{flex:1;min-height:0;overflow:auto;display:grid;align-content:start;gap:2px;margin:0 -4px;padding:0 4px}
+.sni{position:relative;display:grid;gap:1px;padding:8px 30px 8px 10px;border-radius:9px;border:0;background:none;text-align:start;color:var(--mute);width:100%}
+.sni b{font-weight:500;font-size:13.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sni span{font-size:12px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sni:hover{background:var(--s2)}
+.sni.on{background:var(--s3)}
+.sni .del{position:absolute;right:6px;top:50%;translate:0 -50%;width:22px;height:22px;display:grid;place-items:center;border-radius:6px;color:var(--faint);opacity:0;transition:opacity .15s}
+.sni:hover .del,.sni:focus-visible .del{opacity:1}
+.sni .del:hover{background:var(--s3);color:#f87171}
+.sne{font-size:13px;color:var(--faint);padding:8px 10px}
+#snT svg{transition:transform .3s}
+@media(max-width:900px){html.sb #landing,html.sb #work{margin-left:0}.snav{box-shadow:20px 0 60px -20px rgba(0,0,0,.6)}}
+@media all{.sni{animation:up .35s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*25ms)}.askb{animation:up .45s cubic-bezier(.2,.8,.2,1) both}}
 html.native,html.native body{user-select:none;-webkit-user-select:none;cursor:default}
 html.native :is(input,textarea,#prompt,#fbText,.rp,.x,.live,pre,code){user-select:text;-webkit-user-select:text}
 html.native button,html.native a{cursor:default}
@@ -376,6 +409,7 @@ html.calm *,html.calm *::before,html.calm *::after{transition:none!important;ani
 <div class="app" id="app">
 <div class="bg"></div>
 <nav data-tauri-drag-region>
+<button class="ghost" id="snT" type="button" aria-label="Show or hide past prompts" title="Past prompts (Ctrl+B)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
 <button class="logo" id="home" type="button"><b id="logoI"></b>Super Prompt</button>
 <div class="navr" data-tauri-drag-region>
 <button class="ghost" id="setBtn" type="button" hidden></button>
@@ -386,6 +420,12 @@ html.calm *,html.calm *::before,html.calm *::after{transition:none!important;ani
 </div>
 </nav>
 
+<aside class="snav" id="snav" aria-label="Past prompts">
+<button class="snew" id="snNew" type="button"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>New prompt</button>
+<input class="snq" id="snQ" type="search" placeholder="Search your prompts" aria-label="Search your prompts">
+<p class="snh">Recent</p>
+<div class="snl" id="snL"></div>
+</aside>
 <section id="landing">
 <div class="lin">
 <div class="glow"></div>
@@ -426,6 +466,7 @@ html.calm *,html.calm *::before,html.calm *::after{transition:none!important;ani
 </aside>
 <div class="main">
 <div id="scroll"><div class="inner">
+<div class="askb" id="askB"></div>
 <div class="stat" id="status" role="status"></div>
 
 <section class="blk" id="briefSec" hidden>
@@ -524,7 +565,7 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v)
 let tt;function toast(m){const t=$("toast");t.innerHTML=ic("check",15);t.append(m);t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),2200)}
 
 set("logoI",ic("spark",15));set("askT",ic("ask",14)+"Ask me first");set("webT",ic("globe",14)+"Web check");set("go",ic("up",18));set("addBtn",ic("plus",16));
-set("newBtn",ic("plus",14)+'<span class="lbl">New prompt</span>');set("histBtn",ic("clock",14)+'<span class="lbl">History</span>');set("write",ic("spark",16)+"Write the prompt");
+set("newBtn",ic("plus",14)+'<span class="lbl">New prompt</span>');set("histBtn",ic("clock",14)+'<span class="lbl">History</span>');set("write",ic("spark",16)+"Write my prompt");
 set("hQ",ic("ask",15)+"Quick questions");set("hE",ic("star",15)+"Extras that make it stand out");set("hT",ic("tools",15)+"Tools and methods");
 set("hP",ic("warn",15)+"Mistakes the AI will avoid");set("hD",ic("ok",15)+"Definition of done");set("hS",ic("gauge",15)+"Prompt score");
 set("fI",ic("code",14));set("edit",ic("pen",14)+"Edit");set("copy",ic("copy",14)+"Copy");set("copy2",ic("copy",15)+"Copy prompt");set("test",ic("play",14)+"Test drive");set("doRefine",ic("up",16));
@@ -566,7 +607,7 @@ function dropdown({options,value,onChange,icon,label,full}){
  o.set=v=>{o.value=v;draw()};draw();return o}
 
 const st=store.get("sp3_state",null);
-if(st){if(st.raw)$("raw").value=st.raw;askFirst=st.askFirst2===true;web=st.web!==false}
+if(st){if(st.raw)$("raw").value=st.raw;askFirst=false;web=st.web!==false}
 const dT=dropdown({label:"Where you'll paste it",icon:"mon",value:st&&TARGETS[st.target]?st.target:"chat",options:Object.keys(TARGETS).map(k=>({v:k,l:TARGETS[k],d:TARGET_DESC[k]})),onChange:save});
 const dD=dropdown({label:"How much detail",icon:"sl",value:st&&DEPTHS[st.depth]?st.depth:"detailed",options:Object.keys(DEPTHS).map(k=>({v:k,l:DEPTHS[k][0],d:DEPTHS[k][1]})),onChange:save});
 $("ddT").replaceWith(dT.wrap);$("ddD").replaceWith(dD.wrap);
@@ -681,7 +722,7 @@ $("fbCopy").onclick=async()=>{try{await navigator.clipboard.writeText(fbLast);to
 // ---- views
 const scrollTop=()=>{$("scroll").scrollTop=0};
 const calm={get matches(){return document.documentElement.classList.contains("calm")}};
-function view(w){closeDD();const go=()=>{$("landing").hidden=w;$("work").hidden=!w;$("newBtn").hidden=!w;$("histBtn").hidden=w||!hist.length;$("app").classList.toggle("inwork",w);scrollTop()};
+function view(w){closeDD();const go=()=>{$("landing").hidden=w;$("work").hidden=!w;$("newBtn").hidden=!w;$("histBtn").hidden=w||!hist.length;$("app").classList.toggle("inwork",w);scrollTop();drawSide()};
  if(document.startViewTransition&&!calm.matches&&$("work").hidden!==!w){try{document.startViewTransition(go)}catch{go()}}else go()}
 function rise(root){if(calm.matches)return;[...root.querySelectorAll(".card")].forEach((c,i)=>{c.classList.remove("rise");c.style.setProperty("--i",i);void c.offsetWidth;c.classList.add("rise")})}
 $("home").onclick=$("newBtn").onclick=()=>{if(ctl)ctl.abort();view(false);$("raw").focus()};
@@ -689,7 +730,7 @@ const STN=[["Understand","Reads your request and files"],["Your call","Answer an
 function steps(i){$("steps").replaceChildren(...STN.map(([a,b],k)=>{const li=h("li",{class:(k<i?"done":k===i?"on":"")+(k===i-1?" just":"")});const icn=h("div",{class:"ic"});if(k<i)icn.innerHTML=ic("check",14);else icn.textContent=String(k+1);li.append(icn,h("div",{},h("b",{},a),h("span",{},b),h("div",{class:"bar",html:"<i></i>"})));return li}))}
 function status(t,err,spin){const s=$("status");s.className="stat"+(err?" err":"");s.innerHTML=spin?'<span class="spin"></span>':"";s.append(t||"");if(err&&!$("landing").hidden){$("lstat").textContent=t;$("lstat").style.color="#f87171"}}
 function busy(on){$("go").disabled=on;$("write").disabled=on;comp.classList.toggle("busy",on);["copy","edit","doRefine","test","copy2"].forEach(id=>$(id).disabled=on||!S.final);$("dock").hidden=!S.final}
-function reqCard(){$("reqT").textContent=S.raw;const d=$("reqD");d.hidden=!S.gdocs.length;d.innerHTML=ic("clip",13);d.append(S.gdocs.length+" attached · "+S.gdocs.map(x=>x.name).join(", "))}
+function reqCard(){const B=$("askB");B.textContent=S.raw;if(S.gdocs.length)B.append(h("small",{},"📎 "+S.gdocs.map(x=>x.name).join(", ")));$("reqT").textContent=S.raw;const d=$("reqD");d.hidden=!S.gdocs.length;d.innerHTML=ic("clip",13);d.append(S.gdocs.length+" attached · "+S.gdocs.map(x=>x.name).join(", "))}
 
 // ---- Claude calls
 const clean=t=>String(t).trim().replace(/^```[a-z]*\s*/i,"").replace(/```\s*$/,"").trim();
@@ -719,7 +760,7 @@ Return ONLY a JSON object (no prose, no code fences) with exactly these keys:
 "title": "short name for the project, 2 to 5 words",
 "goal": "what they really want and what would make them say wow, 1 to 2 sentences",
 "audience": "who it's for and the asker's likely skill level, 1 sentence",
-"questions": [ 2 to 4 items: {"q": "a question only they can answer that would materially change the result", "options": ["2 to 4 short answers"], "default": index of the best default } ] (never ask what you can decide well yourself),
+"questions": [ 0 to 3 items, and 0 when the request is already clear enough. Only questions whose answer would really change the prompt; short, plain words, 2 to 4 short options each: {"q": "a question only they can answer that would materially change the result", "options": ["2 to 4 short answers"], "default": index of the best default } ] (never ask what you can decide well yourself),
 "tools": [ 3 to 7 items: {"area": "what it covers, e.g. Rendering, Storage, Tone, Structure, Research method", "pick": "the specific best current option, real names, a version only if you are sure", "why": "one line on why it beats the obvious alternative", "alternatives": [ 1 to 3 items: {"name": "...", "why": "when you'd choose it instead"} ] } ] (for non-technical tasks these are methods, frameworks, structures or sources),
 "extras": [ 4 to 7 items: {"name": "2 to 5 words", "detail": "one line", "on": true if worth including by default } ] (touches that lift the result from generic to impressive without bloating scope),
 "pitfalls": [ 3 to 6 specific ways an AI would get THIS task wrong ],
@@ -848,7 +889,7 @@ function renderBrief(){
 }
 function normalize(b){
  const arr=x=>Array.isArray(x)?x:[];
- b.questions=arr(b.questions).filter(q=>q&&q.q&&arr(q.options).length).map(q=>({q:String(q.q),options:q.options.map(String),default:Number.isInteger(q.default)&&q.default<q.options.length?q.default:0}));
+ b.questions=arr(b.questions).filter(q=>q&&q.q&&arr(q.options).length).slice(0,3).map(q=>({q:String(q.q),options:q.options.map(String),default:Number.isInteger(q.default)&&q.default<q.options.length?q.default:0}));
  b.tools=arr(b.tools).filter(t=>t&&t.pick).map(t=>({area:String(t.area||"Approach"),pick:String(t.pick),why:String(t.why||""),alternatives:arr(t.alternatives).filter(a=>a&&a.name).map(a=>({name:String(a.name),why:String(a.why||"")}))}));
  b.extras=arr(b.extras).filter(e=>e&&e.name).map(e=>({name:String(e.name),detail:String(e.detail||""),on:e.on!==false}));
  b.pitfalls=arr(b.pitfalls).map(String);b.done=arr(b.done).map(String);
@@ -885,13 +926,13 @@ async function start(fresh){
  try{
   S.brief=normalize(await askJSON(planPrompt(raw,fresh),{web:NATIVE&&web,onText:t=>status(`Planning · ${words(t)} words of notes`,false,true)}));
   renderBrief();
-  if(!askFirst){await write()}
-  else{steps(1);status("Your turn: check the plan.")}
+  if(!S.brief.questions.length){await write()}
+  else{steps(1);status("A couple of quick questions first.")}
  }catch(e){fail(e)}finally{busy(false)}
 }
 async function write(){
  if(!ctl||ctl.signal.aborted)ctl=new AbortController();
- busy(true);$("outSec").hidden=false;$("testSec").hidden=true;$("scoreCard").hidden=true;$("scoreSkel").hidden=true;
+ busy(true);$("briefSec").hidden=true;$("outSec").hidden=false;$("testSec").hidden=true;$("scoreCard").hidden=true;$("scoreSkel").hidden=true;
  steps(2);status("Writing the draft…",false,true);$("outSub").textContent="Drafting…";$("wc").textContent="";
  renderPrompt("",true);rise($("outSec"));$("outSec").scrollIntoView({behavior:"smooth",block:"start"});
  const ty=typer(t=>{renderPrompt(t,true);follow()});
@@ -900,7 +941,7 @@ async function write(){
  S.final=await ask(reviewPrompt(draft));
  renderPrompt(S.final);const P=$("prompt");P.classList.remove("swap");void P.offsetWidth;P.classList.add("swap");steps(4);status("Done.");$("outSub").textContent=`For ${TARGETS[target()]}. Ready to paste${S.gdocs.length?", with your attachments bundled in":""}.`;
  $("outSec").scrollIntoView({block:"start"});
- saveHist();busy(false);notifyDone();score();
+ saveHist();busy(false);notifyDone();
 }
 async function score(){
  $("scoreSkel").hidden=false;$("scoreCard").hidden=true;
@@ -968,18 +1009,33 @@ $("test").onclick=async()=>{
 let hist=store.get("sp3_hist",[]);
 function saveHist(){
  const docs=S.gdocs.reduce((s,d)=>s+d.text.length,0)<120000?S.gdocs:[];
- hist=[{raw:S.raw,title:S.brief?.title||S.raw.slice(0,40),out:S.final,docs,target:target(),t:Date.now()},...hist.filter(x=>x.raw!==S.raw)].slice(0,10);
- while(!store.set("sp3_hist",hist)&&hist.length>1)hist.pop();
+ hist=[{raw:S.raw,title:S.brief?.title||S.raw.slice(0,40),out:S.final,docs,target:target(),t:Date.now()},...hist.filter(x=>x.raw!==S.raw)].slice(0,50);
+ while(!store.set("sp3_hist",hist)&&hist.length>1)hist.pop();drawSide();
  $("histBtn").hidden=!$("work").hidden?true:!hist.length}
 const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?"now":m<60?m+"m":m<1440?Math.round(m/60)+"h":Math.round(m/1440)+"d"};
 function openHist(x){S.raw=x.raw;S.final=x.out;S.gdocs=x.docs||[];S.brief=null;if(TARGETS[x.target])dT.set(x.target);view(true);reqCard();steps(4);status("Opened from history.");$("briefSec").hidden=true;$("testSec").hidden=true;$("outSec").hidden=false;$("scoreCard").hidden=true;$("scoreSkel").hidden=true;$("outSub").textContent="From your history.";renderPrompt(x.out);busy(false)}
 $("histBtn").onclick=()=>{modal("History","Your recent prompts, saved on this device.",h("div",{class:"hl"},...hist.map(x=>h("button",{type:"button",onclick:()=>{document.querySelector(".ov")?.remove();openHist(x)}},h("div",{},h("b",{},String(x.title)),h("span",{},String(x.raw))),h("em",{},x.t?ago(x.t):"")))),close=>[h("button",{class:"btn sec",type:"button",onclick:close},"Close")])};
 $("histBtn").hidden=!hist.length;
+// ---- sidebar of past prompts
+function drawSide(){const q=$("snQ").value.trim().toLowerCase(),L=$("snL");
+ const items=hist.filter(x=>!q||String(x.title).toLowerCase().includes(q)||String(x.raw).toLowerCase().includes(q));
+ L.replaceChildren(...items.map((x,i)=>{const on=!$("work").hidden&&S.raw===x.raw&&S.final===x.out;
+  const del=h("span",{class:"del",role:"button","aria-label":"Delete",title:"Delete"});del.innerHTML='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+  del.onclick=e=>{e.stopPropagation();hist=hist.filter(y=>y!==x);store.set("sp3_hist",hist);drawSide()};
+  return h("button",{type:"button",class:"sni"+(on?" on":""),style:"--i:"+Math.min(i,12),onclick:()=>{openHist(x);drawSide();if(innerWidth<=900)sideOpen(false)}},h("b",{},String(x.title)),h("span",{},(x.t?ago(x.t)+" · ":"")+String(x.raw)),del)}));
+ if(!items.length)L.append(h("p",{class:"sne"},q?"No prompts match that.":"Your prompts will show up here."))}
+function sideOpen(on){document.documentElement.classList.toggle("sb",on);store.set("sp_sb",on)}
+sideOpen(store.get("sp_sb",innerWidth>900)&&true);
+$("snT").onclick=()=>sideOpen(!document.documentElement.classList.contains("sb"));
+$("snNew").onclick=()=>{document.querySelector(".ov")?.remove();if(!$("work").hidden)$("home").click();if(mode!=="build")setMode("build",true);setTimeout(()=>$("raw").focus(),250);drawSide();if(innerWidth<=900)sideOpen(false)};
+$("snQ").addEventListener("input",drawSide);
+document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="b"){e.preventDefault();sideOpen(!document.documentElement.classList.contains("sb"))}});
+drawSide();
 
 // ---- native Windows app (Tauri): Rust side owns the key, Claude calls, tray and updates
 function nativeSample(input,{signal,modelTier="default",onText,web:w}={}){
  const id=Math.random().toString(36).slice(2),ch=new T.core.Channel();
- ch.onmessage=m=>{if(m.text!=null&&onText)onText({text:m.text});else if(typeof m.search==="string"&&!$("work").hidden)status("Searching the web: "+m.search,false,true)};
+ ch.onmessage=m=>{if(m.text!=null&&onText)onText({text:m.text});else if(m.search&&!$("work").hidden)status("Researching the best approach…",false,true)};
  const ab=()=>T.core.invoke("abort",{id}).catch(()=>{});signal&&signal.addEventListener("abort",ab,{once:true});
  return T.core.invoke("sample",{id,input,tier:modelTier,web:!!w,onEvent:ch}).catch(e=>{const er=new Error(e&&e.message||String(e));er.code=e&&e.code;if(["no_key","bad_key","no_cc","cc_login"].includes(er.code))setTimeout(()=>openSettings(true),50);throw er}).finally(()=>signal&&signal.removeEventListener("abort",ab))}
 const MODELS=[["claude-opus-5-5","Claude Opus 5.5","Best results, a little slower"],["claude-sonnet-5-5","Claude Sonnet 5.5","Faster, still very good"],["claude-haiku-5-5","Claude Haiku 5.5","Fastest, a bit less thorough"]];
@@ -1046,7 +1102,7 @@ function setupNative(){
   if(e.key==="F5"||(c&&["r","p","u","f","g","j"].includes(k))||(c&&e.shiftKey&&k==="i")){e.preventDefault();return}
   if(c&&k==="n"){e.preventDefault();document.querySelector(".ov")?.remove();(!$("newBtn").hidden?$("newBtn"):$("home")).click();setTimeout(()=>$("raw").focus(),300)}
   else if(c&&k===","){e.preventDefault();openSettings(false)}
-  else if(c&&k==="h"&&!$("histBtn").hidden){e.preventDefault();$("histBtn").click()}
+  else if(c&&k==="h"){e.preventDefault();sideOpen(true);$("snQ").focus()}
   else if(c&&e.shiftKey&&k==="c"&&!$("dock").hidden){e.preventDefault();$("copy2").click()}});
  T.event.listen("nav",({payload:p})=>{document.querySelector(".ov")?.remove();
   if(p==="updates"){openSettings(false);return}

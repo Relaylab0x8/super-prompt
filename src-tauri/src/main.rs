@@ -464,6 +464,10 @@ mod cc {
     /// Where Claude Code lives: the native installer's folder, npm's folder, then PATH.
     pub fn find() -> Option<PathBuf> {
         let mut c: Vec<PathBuf> = Vec::new();
+        // Optional override for unusual installs.
+        if let Ok(p) = std::env::var("SUPER_PROMPT_CLAUDE") {
+            c.push(PathBuf::from(p));
+        }
         if let Ok(h) = std::env::var("USERPROFILE") {
             c.push(PathBuf::from(&h).join(".local").join("bin").join("claude.exe"));
         }
@@ -476,7 +480,35 @@ mod cc {
                 c.push(d.join("claude.cmd"));
             }
         }
-        c.into_iter().find(|p| p.is_file())
+        if let Some(p) = c.into_iter().find(|p| p.is_file()) {
+            return Some(p);
+        }
+        desktop_copy()
+    }
+
+    /// The copy that ships inside the Claude desktop app (its Code tab), newest version first:
+    /// %LOCALAPPDATA%\Claude-Data\<profile>\claude-code\<version>\<build>\claude.exe
+    fn desktop_copy() -> Option<PathBuf> {
+        let base = PathBuf::from(std::env::var("LOCALAPPDATA").ok()?).join("Claude-Data");
+        let dirs = |p: &PathBuf| -> Vec<PathBuf> {
+            std::fs::read_dir(p).map(|r| r.flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect()).unwrap_or_default()
+        };
+        let ver = |p: &PathBuf| -> Vec<u64> {
+            p.file_name().and_then(|n| n.to_str()).unwrap_or("").split('.').map(|x| x.parse().unwrap_or(0)).collect()
+        };
+        let mut found: Vec<(Vec<u64>, PathBuf)> = Vec::new();
+        for profile in dirs(&base) {
+            for v in dirs(&profile.join("claude-code")) {
+                for build in dirs(&v) {
+                    let exe = build.join("claude.exe");
+                    if exe.is_file() {
+                        found.push((ver(&v), exe));
+                    }
+                }
+            }
+        }
+        found.sort();
+        found.pop().map(|(_, p)| p)
     }
 
     fn command(exe: &PathBuf) -> tokio::process::Command {
@@ -686,6 +718,7 @@ fn main() {
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main(app)))
         .plugin(
             tauri_plugin_window_state::Builder::default()
+                .with_filename("window-state-v2.json")
                 .with_state_flags(
                     tauri_plugin_window_state::StateFlags::all() & !tauri_plugin_window_state::StateFlags::VISIBLE,
                 )
@@ -765,6 +798,22 @@ fn main() {
                 })
                 .build(app)?;
 
+            // First launch (or first after this update): open big, sized to the screen.
+            let first = handle
+                .path()
+                .app_config_dir()
+                .map(|d| !d.join("window-state-v2.json").exists())
+                .unwrap_or(false);
+            if first {
+                if let Some(w) = handle.get_webview_window("main") {
+                    if let Ok(Some(m)) = w.current_monitor() {
+                        let sf = m.scale_factor();
+                        let (sw, sh) = (m.size().width as f64 / sf, m.size().height as f64 / sf);
+                        let _ = w.set_size(tauri::LogicalSize::new((sw * 0.84).min(1440.0), (sh * 0.86).min(980.0)));
+                        let _ = w.center();
+                    }
+                }
+            }
             if !started_hidden {
                 show_main(&handle);
             }
