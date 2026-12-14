@@ -3491,7 +3491,7 @@ checksum = "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292"
 
 [[package]]
 name = "super-prompt"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "futures-util",
  "keyring",
@@ -4145,6 +4145,7 @@ dependencies = [
  "libc",
  "mio",
  "pin-project-lite",
+ "signal-hook-registry",
  "socket2",
  "tokio-macros",
  "windows-sys 0.61.2",

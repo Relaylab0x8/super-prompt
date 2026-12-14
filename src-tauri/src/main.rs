@@ -36,6 +36,8 @@ const MODELS: [&str; 3] = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku
 #[derive(Serialize, Deserialize, Clone)]
 #[serde(default)]
 struct Settings {
+    /// "cc" = the user's Claude subscription through Claude Code; "api" = their own API key.
+    provider: String,
     model: String,
     close_to_tray: bool,
     shortcut: bool,
@@ -44,7 +46,7 @@ struct Settings {
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { model: MODELS[0].into(), close_to_tray: true, shortcut: true, autostart: false }
+        Self { provider: "cc".into(), model: MODELS[0].into(), close_to_tray: true, shortcut: true, autostart: false }
     }
 }
 
@@ -66,6 +68,9 @@ fn load_settings(app: &AppHandle) -> Settings {
         .unwrap_or_default();
     if !MODELS.contains(&s.model.as_str()) {
         s.model = MODELS[0].into();
+    }
+    if s.provider != "api" {
+        s.provider = "cc".into();
     }
     s
 }
@@ -165,6 +170,9 @@ fn settings_get(state: State<'_, AppState>) -> Settings {
 #[tauri::command]
 fn settings_set(app: AppHandle, state: State<'_, AppState>, settings: Settings) -> Result<Settings, String> {
     let mut s = settings;
+    if s.provider != "api" {
+        s.provider = "cc".into();
+    }
     if !MODELS.contains(&s.model.as_str()) {
         s.model = MODELS[0].into();
     }
@@ -211,16 +219,57 @@ async fn sample(
     web: bool,
     on_event: Channel<Value>,
 ) -> Result<Value, ApiError> {
-    let key = get_key().ok_or_else(|| err("no_key", "Add your Claude API key in Settings first."))?;
-    let model = state.settings.lock().unwrap().model.clone();
+    let (provider, model) = {
+        let s = state.settings.lock().unwrap();
+        (s.provider.clone(), s.model.clone())
+    };
     let token = CancellationToken::new();
     state.runs.lock().unwrap().insert(id.clone(), token.clone());
-    let result = tokio::select! {
-        r = run(&state.http, &key, &model, &tier, web, input, &on_event) => r,
-        _ = token.cancelled() => Err(err("aborted", "Stopped.")),
+    let result = if provider == "api" {
+        match get_key() {
+            None => Err(err("no_key", "Add your Claude API key in Settings first.")),
+            Some(key) => tokio::select! {
+                r = run(&state.http, &key, &model, &tier, web, input, &on_event) => r,
+                _ = token.cancelled() => Err(err("aborted", "Stopped.")),
+            },
+        }
+    } else {
+        tokio::select! {
+            r = cc::run(&model, web, input, &on_event) => r,
+            _ = token.cancelled() => Err(err("aborted", "Stopped.")),
+        }
     };
     state.runs.lock().unwrap().remove(&id);
     result
+}
+
+/// True when the chosen way of reaching Claude is set up enough to try.
+#[tauri::command]
+fn backend_ready(state: State<'_, AppState>) -> bool {
+    let provider = state.settings.lock().unwrap().provider.clone();
+    if provider == "api" { get_key().is_some() } else { cc::find().is_some() }
+}
+
+#[tauri::command]
+async fn cc_status() -> Value {
+    cc::status().await
+}
+
+#[tauri::command]
+fn cc_install() -> Result<(), String> {
+    cc::open_terminal(
+        "Install Claude Code",
+        "irm https://claude.ai/install.ps1 | iex; Write-Host ''; Write-Host 'All done. Go back to Super Prompt and click Sign in.' -ForegroundColor Green",
+    )
+}
+
+#[tauri::command]
+fn cc_login() -> Result<(), String> {
+    let exe = cc::find().ok_or("Claude Code isn't installed yet.")?;
+    cc::open_terminal(
+        "Sign in to Claude",
+        &format!("& '{}' auth login; Write-Host ''; Write-Host 'Signed in? Go back to Super Prompt and click Test.' -ForegroundColor Green", exe.display()),
+    )
 }
 
 #[tauri::command]
@@ -400,6 +449,196 @@ fn find_event_end(buf: &[u8]) -> Option<usize> {
     None
 }
 
+// ---------- Claude Code: the user's own Claude subscription ----------
+
+mod cc {
+    use super::{err, ApiError};
+    use serde_json::{json, Value};
+    use std::path::PathBuf;
+    use std::process::Stdio;
+    use tauri::ipc::Channel;
+    use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
+
+    const NO_WINDOW: u32 = 0x0800_0000;
+
+    /// Where Claude Code lives: the native installer's folder, npm's folder, then PATH.
+    pub fn find() -> Option<PathBuf> {
+        let mut c: Vec<PathBuf> = Vec::new();
+        if let Ok(h) = std::env::var("USERPROFILE") {
+            c.push(PathBuf::from(&h).join(".local").join("bin").join("claude.exe"));
+        }
+        if let Ok(a) = std::env::var("APPDATA") {
+            c.push(PathBuf::from(&a).join("npm").join("claude.cmd"));
+        }
+        if let Some(path) = std::env::var_os("PATH") {
+            for d in std::env::split_paths(&path) {
+                c.push(d.join("claude.exe"));
+                c.push(d.join("claude.cmd"));
+            }
+        }
+        c.into_iter().find(|p| p.is_file())
+    }
+
+    fn command(exe: &PathBuf) -> tokio::process::Command {
+        let is_cmd = exe.extension().map(|e| e.eq_ignore_ascii_case("cmd")).unwrap_or(false);
+        let mut cmd = if is_cmd {
+            let mut c = tokio::process::Command::new("cmd");
+            c.arg("/C").arg(exe);
+            c
+        } else {
+            tokio::process::Command::new(exe)
+        };
+        // Without this, an API key in the environment would be billed instead of the subscription.
+        cmd.env_remove("ANTHROPIC_API_KEY").env_remove("ANTHROPIC_AUTH_TOKEN");
+        cmd.creation_flags(NO_WINDOW);
+        cmd
+    }
+
+    pub async fn status() -> Value {
+        let Some(exe) = find() else { return json!({ "installed": false }) };
+        let out = command(&exe).args(["auth", "status"]).stdin(Stdio::null()).output().await;
+        let Ok(out) = out else { return json!({ "installed": true, "signedIn": false }) };
+        let info: Value = serde_json::from_slice(&out.stdout).unwrap_or(json!({}));
+        let method = info["authMethod"].as_str().unwrap_or("none").to_string();
+        json!({
+            "installed": true,
+            "signedIn": out.status.success() && method != "none",
+            "method": method,
+            "email": info["email"].clone(),
+        })
+    }
+
+    /// Opens a visible PowerShell window so the user can see and answer what it asks.
+    pub fn open_terminal(title: &str, script: &str) -> Result<(), String> {
+        std::process::Command::new("cmd")
+            .args(["/C", "start", title, "powershell", "-NoExit", "-NoProfile", "-Command", script])
+            .spawn()
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+    }
+
+    fn alias(model: &str) -> &'static str {
+        if model.contains("haiku") { "haiku" } else if model.contains("sonnet") { "sonnet" } else { "opus" }
+    }
+
+    fn classify(msg: &str) -> ApiError {
+        let m = msg.to_lowercase();
+        if m.contains("not logged in") || m.contains("/login") || m.contains("log in") {
+            err("cc_login", "Claude Code isn't signed in. Open Settings and click Sign in.")
+        } else if m.contains("limit") {
+            err("rate_limited", format!("You've reached your Claude plan's usage limit for now. {msg}"))
+        } else {
+            err("cc", if msg.trim().is_empty() { "Claude Code stopped unexpectedly. Try again.".to_string() } else { msg.trim().to_string() })
+        }
+    }
+
+    pub async fn run(model: &str, web: bool, input: String, ch: &Channel<Value>) -> Result<Value, ApiError> {
+        let exe = find().ok_or_else(|| err("no_cc", "Claude Code isn't installed yet. Open Settings to set it up."))?;
+        // An empty working folder, so no project's settings or CLAUDE.md leak in.
+        let work = std::env::temp_dir().join("super-prompt-cc");
+        let _ = std::fs::create_dir_all(&work);
+        let mut cmd = command(&exe);
+        cmd.current_dir(&work)
+            .args(["-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages"])
+            .args(["--model", alias(model), "--no-session-persistence", "--strict-mcp-config"])
+            .args(["--setting-sources", "user"])
+            .args(["--system-prompt", "You are a careful writing assistant. Follow the instructions in the message exactly and reply with only what they ask for."]);
+        if web {
+            cmd.args(["--tools", "WebSearch,WebFetch", "--allowedTools", "WebSearch,WebFetch", "--max-turns", "12"]);
+        } else {
+            cmd.args(["--tools", "", "--max-turns", "1"]);
+        }
+        let mut child = cmd
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .kill_on_drop(true)
+            .spawn()
+            .map_err(|e| err("no_cc", format!("Couldn't start Claude Code: {e}")))?;
+
+        // The prompt goes in on stdin: it can be far longer than a command line allows.
+        let mut stdin = child.stdin.take().ok_or_else(|| err("cc", "Couldn't talk to Claude Code."))?;
+        tokio::spawn(async move {
+            let _ = stdin.write_all(input.as_bytes()).await;
+            let _ = stdin.shutdown().await;
+        });
+        let mut stderr = child.stderr.take();
+        let stdout = child.stdout.take().ok_or_else(|| err("cc", "Couldn't read from Claude Code."))?;
+        let mut lines = BufReader::new(stdout).lines();
+
+        let mut text = String::new();
+        let mut result: Option<Result<String, ApiError>> = None;
+        while let Ok(Some(line)) = lines.next_line().await {
+            let Ok(v) = serde_json::from_str::<Value>(&line) else { continue };
+            match v["type"].as_str().unwrap_or("") {
+                "stream_event" => {
+                    let e = &v["event"];
+                    match e["type"].as_str().unwrap_or("") {
+                        // Each new assistant turn (after a web search) starts the answer over.
+                        "message_start" => text.clear(),
+                        "content_block_start" => {
+                            let b = &e["content_block"];
+                            if b["type"] == "tool_use" || b["type"] == "server_tool_use" {
+                                let _ = ch.send(json!({ "search": true }));
+                            }
+                        }
+                        "content_block_delta" if e["delta"]["type"] == "text_delta" => {
+                            text.push_str(e["delta"]["text"].as_str().unwrap_or(""));
+                            let _ = ch.send(json!({ "text": text }));
+                        }
+                        _ => {}
+                    }
+                }
+                "assistant" => {
+                    // Show what it's searching for.
+                    if let Some(blocks) = v["message"]["content"].as_array() {
+                        for b in blocks {
+                            if b["type"] == "tool_use" {
+                                if let Some(q) = b["input"]["query"].as_str().or(b["input"]["url"].as_str()) {
+                                    let _ = ch.send(json!({ "search": q }));
+                                }
+                            }
+                        }
+                    }
+                }
+                "result" => {
+                    let failed = v["is_error"].as_bool().unwrap_or(false) || v["subtype"] != "success";
+                    if failed {
+                        let msg = v["result"].as_str().map(String::from).unwrap_or_else(|| {
+                            v["errors"].as_array().map(|a| a.iter().filter_map(|x| x.as_str()).collect::<Vec<_>>().join(" ")).unwrap_or_default()
+                        });
+                        // Out of turns after searching still leaves a usable answer if one was written.
+                        if v["subtype"] == "error_max_turns" && !text.trim().is_empty() {
+                            result = Some(Ok(text.clone()));
+                        } else {
+                            result = Some(Err(classify(&msg)));
+                        }
+                    } else {
+                        result = Some(Ok(v["result"].as_str().unwrap_or(&text).to_string()));
+                    }
+                }
+                _ => {}
+            }
+        }
+        let status = child.wait().await.ok();
+        match result {
+            Some(Ok(t)) => Ok(json!({ "text": t, "truncated": false })),
+            Some(Err(e)) => Err(e),
+            None => {
+                let mut msg = String::new();
+                if let Some(se) = stderr.as_mut() {
+                    let _ = se.read_to_string(&mut msg).await;
+                }
+                if status.map(|s| s.success()).unwrap_or(false) && !text.is_empty() {
+                    Ok(json!({ "text": text, "truncated": false }))
+                } else {
+                    Err(classify(&msg))
+                }
+            }
+        }
+    }
+}
+
 // ---------- updates ----------
 
 #[tauri::command]
@@ -566,6 +805,10 @@ fn main() {
             notify,
             sample,
             abort,
+            backend_ready,
+            cc_status,
+            cc_install,
+            cc_login,
             check_update,
             install_update
         ])

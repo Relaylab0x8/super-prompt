@@ -663,7 +663,7 @@ async function feedback(){
  const raw=$("raw").value.trim();
  if(!raw){$("lstat").textContent="Type your feedback first.";$("lstat").style.color="#f87171";$("raw").focus();return}
  if(!sample){$("lstat").textContent=window.claude?"Claude isn't available in this view.":"Open this in the Claude app to use it.";$("lstat").style.color="#f87171";return}
- if(NATIVE&&!await T.core.invoke("key_status").catch(()=>false)){openSettings(true);return}
+ if(NATIVE&&!await T.core.invoke("backend_ready").catch(()=>false)){openSettings(true);return}
  ctl=new AbortController();$("go").disabled=true;comp.classList.add("busy");$("fbCopy").disabled=true;
  $("fbOut").hidden=false;$("fbGaps").hidden=true;$("fbWc").textContent="";$("fbOrig").textContent="";
  const T=$("fbText");T.textContent="";T.classList.add("live");if(!calm.matches){$("fbOut").classList.remove("rise");void $("fbOut").offsetWidth;$("fbOut").classList.add("rise")}
@@ -874,7 +874,7 @@ async function start(fresh){
  const raw=$("raw").value.trim();
  if(!raw){$("lstat").textContent="Type something first.";$("lstat").style.color="#f87171";$("raw").focus();return}
  if(!sample){$("lstat").textContent=window.claude?"Claude isn't available in this view.":"Open this in the Claude app to use it.";$("lstat").style.color="#f87171";return}
- if(NATIVE&&!await T.core.invoke("key_status").catch(()=>false)){openSettings(true);return}
+ if(NATIVE&&!await T.core.invoke("backend_ready").catch(()=>false)){openSettings(true);return}
  $("lstat").textContent="Drop files on the box, paste long text, or use + to add context.";$("lstat").style.color="";
  S.raw=raw;S.final="";S.gdocs=S.docs.map(d=>({...d}));ctl=new AbortController();busy(true);
  if(!calm.matches&&!$("landing").hidden){const c=$("composer");c.classList.add("sent");await new Promise(r=>setTimeout(r,190));c.classList.remove("sent")}
@@ -981,12 +981,12 @@ function nativeSample(input,{signal,modelTier="default",onText,web:w}={}){
  const id=Math.random().toString(36).slice(2),ch=new T.core.Channel();
  ch.onmessage=m=>{if(m.text!=null&&onText)onText({text:m.text});else if(typeof m.search==="string"&&!$("work").hidden)status("Searching the web: "+m.search,false,true)};
  const ab=()=>T.core.invoke("abort",{id}).catch(()=>{});signal&&signal.addEventListener("abort",ab,{once:true});
- return T.core.invoke("sample",{id,input,tier:modelTier,web:!!w,onEvent:ch}).catch(e=>{const er=new Error(e&&e.message||String(e));er.code=e&&e.code;if(er.code==="no_key"||er.code==="bad_key")setTimeout(()=>openSettings(true),50);throw er}).finally(()=>signal&&signal.removeEventListener("abort",ab))}
-const MODELS=[["claude-opus-5-5","Claude Opus 5.5","Best results. About $4 / $20 per million tokens in / out"],["claude-sonnet-5-5","Claude Sonnet 5.5","Faster and about half the price"],["claude-haiku-5-5","Claude Haiku 5.5","Fastest and cheapest, a bit less thorough"]];
+ return T.core.invoke("sample",{id,input,tier:modelTier,web:!!w,onEvent:ch}).catch(e=>{const er=new Error(e&&e.message||String(e));er.code=e&&e.code;if(["no_key","bad_key","no_cc","cc_login"].includes(er.code))setTimeout(()=>openSettings(true),50);throw er}).finally(()=>signal&&signal.removeEventListener("abort",ab))}
+const MODELS=[["claude-opus-5-5","Claude Opus 5.5","Best results, a little slower"],["claude-sonnet-5-5","Claude Sonnet 5.5","Faster, still very good"],["claude-haiku-5-5","Claude Haiku 5.5","Fastest, a bit less thorough"]];
 async function openSettings(needKey){
  if(document.querySelector(".ov .set"))return;
  const inv=(c,a)=>T.core.invoke(c,a);
- let cfg=await inv("settings_get").catch(()=>({})),has=await inv("key_status").catch(()=>false);const ver=await inv("app_version").catch(()=>"");
+ let drawPvHook=()=>{};let cfg=await inv("settings_get").catch(()=>({})),has=await inv("key_status").catch(()=>false);const ver=await inv("app_version").catch(()=>"");
  const msg=h("p",{class:"msg"}),inp=h("input",{type:"password",placeholder:"sk-ant-…",autocomplete:"off",spellcheck:"false","aria-label":"Claude API key"});
  const saveB=h("button",{class:"btn",type:"button"},"Save key"),rmB=h("button",{class:"btn sec",type:"button"},"Remove");
  const keyState=()=>{msg.className="msg"+(has?" ok":"");msg.textContent=has?"Key saved in Windows Credential Manager. You're ready to go.":"No key yet. You need one to build prompts.";rmB.hidden=!has};
@@ -1001,13 +1001,28 @@ async function openSettings(needKey){
  const drawAnim=()=>anim.setAttribute("aria-checked",String(!calm.matches));
  anim.onclick=()=>{const on=calm.matches;document.documentElement.classList.toggle("calm",!on);try{localStorage.setItem("sp_anim",String(on))}catch{}drawAnim();moveModes()};drawAnim();
  const mb=MODELS.map(([v,l,d])=>{const b=h("button",{type:"button"},h("span",{},l),h("small",{},d));b.onclick=()=>{cfg.model=v;push()};b.dataset.v=v;return b});
- const draw=()=>{sws.forEach(b=>b.setAttribute("aria-checked",String(!!cfg[b.dataset.k])));mb.forEach(b=>b.setAttribute("aria-pressed",String(cfg.model===b.dataset.v)))};
+ const draw=()=>{sws.forEach(b=>b.setAttribute("aria-checked",String(!!cfg[b.dataset.k])));mb.forEach(b=>b.setAttribute("aria-pressed",String(cfg.model===b.dataset.v)));drawPvHook()};
  const upMsg=h("p",{class:"msg"},`Version ${ver}. Updates install automatically when you say so.`),upB=h("button",{class:"btn sec",type:"button"},"Check for updates");
  upB.onclick=async()=>{upB.disabled=true;upMsg.className="msg";upMsg.textContent="Checking…";
   try{const v=await inv("check_update");if(v){upMsg.className="msg ok";upMsg.textContent=`Version ${v} is ready.`;upB.textContent="Install and restart";upB.disabled=false;upB.onclick=()=>{upB.disabled=true;upMsg.textContent="Downloading…";inv("install_update").catch(e=>{upMsg.className="msg bad";upMsg.textContent="Update failed: "+e})};return}upMsg.className="msg ok";upMsg.textContent=`You're on the latest version (${ver}).`}
   catch(e){upMsg.className="msg bad";upMsg.textContent="Couldn't check for updates right now."}upB.disabled=false};
+ const ccMsg=h("p",{class:"msg"},"Checking Claude Code…"),ccRow=h("div",{class:"row"});
+ const ccBtn=(t,fn,sec)=>{const b=h("button",{class:"btn"+(sec?" sec":""),type:"button"},t);b.onclick=()=>fn(b);return b};
+ const ccDraw=async()=>{const st=await inv("cc_status").catch(()=>({}));ccRow.replaceChildren();
+  if(!st.installed){ccMsg.className="msg";ccMsg.textContent="Step 1: install Claude Code (free, from Anthropic). A window opens and does it for you; it takes about a minute.";ccRow.append(ccBtn("Install Claude Code",()=>{inv("cc_install");ccMsg.textContent="Installing in the other window. When it says All done, click Check again.";ccRow.replaceChildren(ccBtn("Check again",()=>ccDraw()))}))}
+  else if(!st.signedIn){ccMsg.className="msg";ccMsg.textContent="Step 2: sign in with your Claude account (the same one as Claude Pro).";ccRow.append(ccBtn("Sign in",()=>{inv("cc_login");ccMsg.textContent="Finish signing in in your browser, then click Check again.";ccRow.replaceChildren(ccBtn("Check again",()=>ccDraw()))}))}
+  else{ccMsg.className="msg ok";ccMsg.textContent=`Connected${st.email?" as "+st.email:""}. Prompts use your Claude plan; no extra cost.`;
+   ccRow.append(ccBtn("Test it",async b=>{b.disabled=true;b.textContent="Testing…";const id="t"+Date.now(),ch=new T.core.Channel();
+    try{const r=await inv("sample",{id,input:"Reply with exactly: Super Prompt is connected.",tier:"quick",web:false,onEvent:ch});ccMsg.className="msg ok";ccMsg.textContent="Claude replied: "+String(r.text).trim().slice(0,80)}
+    catch(e){ccMsg.className="msg bad";ccMsg.textContent=e&&e.message||String(e)}finally{b.disabled=false;b.textContent="Test it"}},true))}
+  refreshHint()};
+ const ccSec=h("section",{},h("h4",{},"Claude subscription"),ccMsg,ccRow);
+ const keySec=h("section",{},h("h4",{},"Claude API key"),h("div",{class:"row"},inp,saveB,rmB),msg,h("p",{class:"msg"},"Get one at ",h("button",{class:"lnk",type:"button",onclick:()=>inv("open_keys_page")},"console.anthropic.com"),". Billed by Anthropic per use; most prompts cost a few cents."));
+ const pv=[["cc","Use my Claude subscription","Free with Claude Pro or Max, through Claude Code"],["api","Use an API key","Pay per use at console.anthropic.com"]].map(([v,l,d])=>{const b=h("button",{type:"button"},h("span",{},l),h("small",{},d));b.dataset.v=v;b.onclick=()=>{cfg.provider=v;push()};return b});
+ drawPvHook=()=>{pv.forEach(b=>b.setAttribute("aria-pressed",String((cfg.provider||"cc")===b.dataset.v)));const cc=(cfg.provider||"cc")!=="api";ccSec.hidden=!cc;keySec.hidden=cc;if(cc)ccDraw();refreshHint()};
  const body=h("div",{class:"set"},
-  h("section",{},h("h4",{},"Claude API key"),h("div",{class:"row"},inp,saveB,rmB),msg,h("p",{class:"msg"},"Get one at ",h("button",{class:"lnk",type:"button",onclick:()=>inv("open_keys_page")},"console.anthropic.com"),". You pay Anthropic per use; most prompts cost a few cents.")),
+  h("section",{},h("h4",{},"How Super Prompt talks to Claude"),h("div",{class:"models"},...pv)),ccSec,
+  keySec,
   h("section",{},h("h4",{},"Model"),h("div",{class:"models"},...mb)),
   h("section",{},h("h4",{},"App"),anim,...sws),
   h("section",{},h("h4",{},"Updates"),upMsg,h("div",{class:"row"},upB)));
@@ -1015,7 +1030,7 @@ async function openSettings(needKey){
  modal("Settings",null,body,close=>[h("button",{class:"btn",type:"button",onclick:close},"Done")]);
  if(needKey&&!has){msg.className="msg bad";msg.textContent="Add your Claude API key to start building prompts.";inp.focus()}else if(!has)inp.focus();
 }
-async function refreshHint(){const has=await T.core.invoke("key_status").catch(()=>false);if(!has){$("lstat").textContent="Add your Claude API key in Settings (Ctrl+,) to start.";$("lstat").style.color=""}else if(/API key/.test($("lstat").textContent))$("lstat").textContent=COPY[mode].hint}
+async function refreshHint(){const ok=await T.core.invoke("backend_ready").catch(()=>false);if(!ok){$("lstat").textContent="Open Settings (Ctrl+,) to connect your Claude account.";$("lstat").style.color=""}else if(/Settings \(Ctrl/.test($("lstat").textContent))$("lstat").textContent=COPY[mode].hint}
 function setupNative(){
  const W=T.window.getCurrentWindow();
  const wc=h("div",{class:"wc"});

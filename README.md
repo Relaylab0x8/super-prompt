@@ -11,7 +11,7 @@ Turn a rough, lazy prompt into a detailed expert prompt for Claude. A small Wind
 
 Download `Super-Prompt_x.y.z_x64-setup.exe` from [Releases](../../releases/latest) and run it. The app updates itself from new releases.
 
-You need your own Claude API key from [console.anthropic.com](https://console.anthropic.com/settings/keys). Paste it in **Settings**; it's stored in Windows Credential Manager.
+Connect Claude in **Settings**: use your Claude Pro or Max subscription through Claude Code (free with your plan; the app installs and signs it in for you), or paste an API key from [console.anthropic.com](https://console.anthropic.com/settings/keys), stored in Windows Credential Manager.
 
 ## Build
 

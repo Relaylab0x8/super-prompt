@@ -1,11 +1,12 @@
 # Builds, signs and publishes a new release that installed copies will pick up.
 param([Parameter(Mandatory)][string]$Notes)
-$ErrorActionPreference = "Stop"
+# Native tools write progress to stderr; check exit codes instead of stopping on stderr.
+$ErrorActionPreference = "Continue"
 $conf = Get-Content "src-tauri/tauri.conf.json" -Raw | ConvertFrom-Json
 $v = $conf.version
 $env:TAURI_SIGNING_PRIVATE_KEY = "$env:USERPROFILE\.super-prompt\updater.key"
 $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = ""
-npx tauri build
+cmd /c "npx tauri build 2>&1"
 if ($LASTEXITCODE) { throw "Build failed" }
 $target = (cargo metadata --format-version 1 --no-deps --manifest-path src-tauri/Cargo.toml | ConvertFrom-Json).target_directory
 $dir = Join-Path $target "release/bundle/nsis"
@@ -21,3 +22,5 @@ $latest = [ordered]@{
 }
 [IO.File]::WriteAllText((Join-Path $out "latest.json"), ($latest | ConvertTo-Json -Depth 5))
 gh release create "v$v" (Join-Path $out $asset) (Join-Path $out "latest.json") --title "Super Prompt $v" --notes $Notes
+
+if ($LASTEXITCODE) { throw "Publishing the release failed" }
