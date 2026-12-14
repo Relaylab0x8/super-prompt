@@ -19,5 +19,5 @@ $latest = [ordered]@{
   version = $v; notes = $Notes; pub_date = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
   platforms = @{ "windows-x86_64" = @{ signature = $sig.Trim(); url = "https://github.com/$repo/releases/download/v$v/$asset" } }
 }
-$latest | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $out "latest.json") -Encoding utf8
+[IO.File]::WriteAllText((Join-Path $out "latest.json"), ($latest | ConvertTo-Json -Depth 5))
 gh release create "v$v" (Join-Path $out $asset) (Join-Path $out "latest.json") --title "Super Prompt $v" --notes $Notes
