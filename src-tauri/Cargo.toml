@@ -1,6 +1,6 @@
 [package]
 name = "super-prompt"
-version = "1.0.0"
+version = "1.0.1"
 description = "Turn rough ideas into expert prompts for Claude"
 edition = "2021"
 

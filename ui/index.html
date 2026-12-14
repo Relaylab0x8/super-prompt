@@ -47,7 +47,7 @@ h1{font-size:clamp(30px,5vw,54px);line-height:1.04;letter-spacing:-.035em;font-w
 .composer::before{content:"";position:absolute;inset:-1px;border-radius:21px;padding:1.5px;background:conic-gradient(from var(--a),transparent 0 62%,var(--acc) 80%,#b9d1ff 88%,transparent 96%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0;transition:opacity .3s;pointer-events:none}
 .composer:focus-within::before,.composer.busy::before,.composer.drag::before{opacity:1}
 .composer.drag{background:color-mix(in srgb,var(--acc) 6%,var(--s1))}
-@media(prefers-reduced-motion:no-preference){.composer::before{animation:spin 3.5s linear infinite}@keyframes spin{to{--a:360deg}}}
+@media all{.composer::before{animation:spin 3.5s linear infinite}@keyframes spin{to{--a:360deg}}}
 #atts{display:flex;flex-wrap:wrap;gap:6px;padding:12px 14px 0}
 .att{display:inline-flex;align-items:center;gap:7px;max-width:100%;height:32px;padding:0 4px 0 10px;border-radius:9px;background:var(--s2);border:1px solid var(--bd);font-size:12.5px}
 .att b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px}
@@ -57,7 +57,9 @@ h1{font-size:clamp(30px,5vw,54px);line-height:1.04;letter-spacing:-.035em;font-w
 #raw{display:block;width:100%;border:0;background:none;resize:none;padding:18px 20px 6px;font-size:17px;line-height:1.5;min-height:84px;max-height:32vh;field-sizing:content}
 #raw:focus{outline:none}
 #raw::placeholder{color:var(--faint)}
-.tb{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:10px 10px 10px 12px}
+.tb{display:flex;align-items:flex-end;gap:10px;padding:10px 10px 10px 12px}
+.tbl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex:1;min-width:0}
+.tbr{display:flex;align-items:center;gap:6px;flex:none;margin-left:auto}
 .pill{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 11px;border-radius:999px;border:1px solid var(--bd2);background:var(--s1);font-size:13px;color:var(--mute);white-space:nowrap}
 .pill:hover{color:var(--ink);background:var(--s2)}
 .pill svg:last-child{opacity:.6}
@@ -67,7 +69,7 @@ h1{font-size:clamp(30px,5vw,54px);line-height:1.04;letter-spacing:-.035em;font-w
 .grow{flex:1}
 .kbd{font:11.5px var(--mono);color:var(--faint);margin-inline-end:4px}
 @media(max-width:620px){.kbd{display:none}}
-.send{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);transition:transform .15s,opacity .15s;flex:none}
+.send{position:relative;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);transition:transform .15s,opacity .15s;flex:none}
 .send:hover{transform:scale(1.06)}
 .send:disabled{opacity:.35;transform:none;cursor:default}
 .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:16px auto 0}
@@ -102,7 +104,7 @@ html.native nav{padding-right:8px}
 .models button{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--bd);border-radius:12px;background:var(--s2);color:var(--ink);font-size:14px;text-align:start}
 .models button small{color:var(--faint);font-size:12.5px}
 .models button[aria-pressed=true]{border-color:var(--acct);background:color-mix(in srgb,var(--acct) 10%,var(--s2))}
-@media(prefers-reduced-motion:no-preference){
+@media all{
 .composer.sent{animation:sent .2s cubic-bezier(.4,0,1,1) both}
 @keyframes sent{to{transform:translateY(-14px) scale(.985);opacity:.55;filter:blur(1.5px)}}
 #prompt.swap{animation:swap .45s cubic-bezier(.2,.8,.2,1) both}
@@ -178,7 +180,7 @@ html.native nav{padding-right:8px}
 .bar{height:2px;border-radius:2px;background:var(--s3);overflow:hidden;margin-top:8px;display:none}
 .steps li.on .bar{display:block}
 .bar i{display:block;height:100%;width:40%;background:var(--acc);border-radius:2px}
-@media(prefers-reduced-motion:no-preference){.bar i{animation:slide 1.2s ease-in-out infinite}@keyframes slide{from{translate:-100%}to{translate:260%}}}
+@media all{.bar i{animation:slide 1.2s ease-in-out infinite}@keyframes slide{from{translate:-100%}to{translate:260%}}}
 .main{display:flex;flex-direction:column;min-height:0}
 #scroll{flex:1;min-height:0;overflow:auto;padding:22px clamp(16px,3vw,36px) 36px;scroll-padding-top:16px}
 .inner{max-width:1000px;margin:auto}
@@ -194,7 +196,7 @@ html.native nav{padding-right:8px}
 .stat{display:flex;align-items:center;gap:10px;min-height:24px;color:var(--mute);font-size:13.5px;margin:0 0 14px}
 .stat.err{color:#f87171}
 .spin{width:14px;height:14px;border-radius:50%;border:2px solid var(--s3);border-top-color:var(--acc)}
-@media(prefers-reduced-motion:no-preference){.spin{animation:r .8s linear infinite}@keyframes r{to{rotate:360deg}}}
+@media all{.spin{animation:r .8s linear infinite}@keyframes r{to{rotate:360deg}}}
 h2{font-size:clamp(21px,2.4vw,26px);letter-spacing:-.025em;font-weight:600;margin:0 0 4px;line-height:1.2}
 .sub{color:var(--mute);margin:0 0 18px}
 section.blk{margin-bottom:40px}
@@ -242,7 +244,7 @@ section.blk{margin-bottom:40px}
 .btn:disabled{opacity:.4;cursor:default}
 .note{font-size:12.5px;color:var(--faint)}
 .skel{border-radius:8px;background:linear-gradient(90deg,var(--s2) 0,var(--s3) 50%,var(--s2) 100%);background-size:200% 100%;height:14px;margin:10px 0}
-@media(prefers-reduced-motion:no-preference){.skel{animation:sh 1.3s linear infinite}@keyframes sh{to{background-position:-200% 0}}}
+@media all{.skel{animation:sh 1.3s linear infinite}@keyframes sh{to{background-position:-200% 0}}}
 /* output */
 .outg{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:16px;align-items:start}
 @media(max-width:1120px){.outg{grid-template-columns:minmax(0,1fr)}}
@@ -266,7 +268,7 @@ section.blk{margin-bottom:40px}
 .docs ul{margin:6px 0 0;padding-left:18px}
 .live{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.6 var(--mono);color:var(--mute)}
 .live::after{content:"";display:inline-block;width:7px;height:15px;background:var(--acc);vertical-align:-3px;margin-left:2px}
-@media(prefers-reduced-motion:no-preference){.live::after{animation:bl 1s steps(1) infinite}@keyframes bl{50%{opacity:0}}}
+@media all{.live::after{animation:bl 1s steps(1) infinite}@keyframes bl{50%{opacity:0}}}
 #editor{width:100%;min-height:50vh;border:0;background:none;resize:vertical;font:13px/1.6 var(--mono);padding:0}
 #editor:focus{outline:none}
 .gauge{display:flex;align-items:center;gap:16px;margin-bottom:14px}
@@ -302,7 +304,7 @@ section.blk{margin-bottom:40px}
 .toast.show{opacity:1;translate:-50% 0}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 /* motion */
-@media(prefers-reduced-motion:no-preference){
+@media all{
 .lin>*{animation:up .7s cubic-bezier(.2,.8,.2,1) both}
 .lin>h1{animation-delay:.05s}.lin>.lead{animation-delay:.12s}.lin>.composer{animation-delay:.2s}.lin>.chips{animation-delay:.3s}.lin>.hint{animation-delay:.38s}
 .lin>.glow{animation:breathe 7s ease-in-out infinite alternate}
@@ -334,8 +336,40 @@ section.blk{margin-bottom:40px}
 ::view-transition-new(root){animation:vt-in .38s cubic-bezier(.2,.8,.2,1) both}
 @keyframes vt-out{to{opacity:0;transform:scale(.985)}}
 @keyframes vt-in{from{opacity:0;transform:scale(1.015)}}
+.app{animation:appin .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes appin{from{opacity:0;transform:scale(.985)}}
+.lin>h1{background:linear-gradient(100deg,var(--ink) 40%,#9ec0ff 50%,var(--ink) 60%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:up .7s cubic-bezier(.2,.8,.2,1) .05s both,sheen 7s ease-in-out 1s infinite}
+@keyframes sheen{0%,70%{background-position:100% 0}100%{background-position:-50% 0}}
+.lin::before{content:"";position:absolute;width:520px;height:520px;border-radius:50%;background:radial-gradient(closest-side,rgba(138,92,255,.16),transparent);top:8%;left:12%;pointer-events:none;animation:drift 18s ease-in-out infinite alternate;z-index:-1}
+@keyframes drift{to{transform:translate(260px,140px) scale(1.2)}}
+.modes{position:relative}
+.modes::before{content:"";position:absolute;top:3px;bottom:3px;left:var(--mx,3px);width:var(--mw,0);border-radius:9px;background:var(--s3);transition:left .35s cubic-bezier(.3,1.3,.5,1),width .35s cubic-bezier(.3,1.3,.5,1)}
+.modes button{position:relative;z-index:1}
+.modes.ready button[aria-selected=true]{background:none}
+.send{transition:transform .2s cubic-bezier(.3,1.5,.5,1),background .25s,color .25s,box-shadow .25s}
+.send.ready{background:var(--acc);color:#fff;box-shadow:0 0 0 0 rgba(79,140,255,.5),0 6px 22px -6px rgba(79,140,255,.9);animation:glowp 2.4s ease-in-out infinite}
+@keyframes glowp{50%{box-shadow:0 0 0 6px rgba(79,140,255,0),0 6px 28px -4px rgba(79,140,255,1)}}
+.send:hover{transform:translateY(-2px) scale(1.06)}
+.send:hover svg{animation:nudge .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes nudge{40%{transform:translateY(-3px)}}
+.send.ping::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--acc);animation:ping .55s ease-out forwards;pointer-events:none}
+@keyframes ping{to{transform:scale(1.9);opacity:0}}
+.stat:has(.spin){background:linear-gradient(90deg,var(--mute) 30%,var(--ink) 50%,var(--mute) 70%) 0 0/300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shim 2.2s linear infinite}
+.stat:has(.spin) .spin{-webkit-text-fill-color:initial}
+@keyframes shim{from{background-position:100% 0}to{background-position:-100% 0}}
+#setBtn svg{transition:transform .6s cubic-bezier(.3,1.4,.5,1)}
+#setBtn:hover svg{transform:rotate(120deg)}
+#addBtn svg{transition:transform .3s cubic-bezier(.3,1.5,.5,1)}
+#addBtn[aria-expanded=true] svg{transform:rotate(45deg)}
+.card:hover{box-shadow:0 14px 40px -18px rgba(0,0,0,.6)}
+.sheet .models button,.sheet .sw{transition:border-color .2s,background .2s,transform .15s}
+.sheet .models button:active,.sheet .sw:active{transform:scale(.985)}
+.toast{transition:opacity .25s,translate .45s cubic-bezier(.3,1.5,.5,1)}
+.chips button{animation:up .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.32s + var(--i,0)*50ms)}
+.composer:focus-within{box-shadow:0 20px 60px -20px rgba(0,0,0,.35),0 0 0 4px color-mix(in srgb,var(--acc) 14%,transparent),var(--sh)}
+.composer{transition:box-shadow .3s}
 }
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+html.calm *,html.calm *::before,html.calm *::after{transition:none!important;animation:none!important}
 </style>
 </head>
 <body>
@@ -363,14 +397,15 @@ section.blk{margin-bottom:40px}
 <label for="raw" class="sr">Your rough prompt</label>
 <textarea id="raw" rows="3" placeholder="make me a game like snake but cooler with powerups idk"></textarea>
 <div class="tb">
+<div class="tbl">
 <div class="dd" id="addDD"><button type="button" class="pill round" id="addBtn" aria-label="Add context" aria-haspopup="menu" aria-expanded="false"></button><div class="menu" id="addMenu" role="menu" hidden></div></div>
 <span id="ddT"></span><span id="ddD"></span>
 <button type="button" class="pill" id="askT" aria-pressed="true" title="Ask me a few questions before writing"></button>
 <button type="button" class="pill" id="webT" aria-pressed="true" title="Tell the AI to check the web for the latest tools"></button>
 <button type="button" class="pill" id="meBtn" aria-pressed="false" title="What Super Prompt knows about you"></button>
-<span class="grow"></span>
-<span class="kbd">Ctrl ↵</span>
-<button type="button" class="send" id="go" aria-label="Build my prompt"></button>
+</div>
+<div class="tbr"><span class="kbd">Ctrl ↵</span>
+<button type="button" class="send" id="go" aria-label="Build my prompt"></button></div>
 </div>
 <input type="file" id="file" multiple hidden>
 </div>
@@ -461,6 +496,7 @@ section.blk{margin-bottom:40px}
 <script>
 {
 const $=id=>document.getElementById(id);
+try{if(localStorage.getItem("sp_anim")==="false")document.documentElement.classList.add("calm")}catch{}
 const T=window.__TAURI__,NATIVE=!!(T&&T.core);if(NATIVE)document.documentElement.classList.add("native");
 const I=(p,s=16)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const ICON={
@@ -536,7 +572,7 @@ const dD=dropdown({label:"How much detail",icon:"sl",value:st&&DEPTHS[st.depth]?
 $("ddT").replaceWith(dT.wrap);$("ddD").replaceWith(dD.wrap);
 const target=()=>dT.value,depth=()=>dD.value;
 
-IDEAS.forEach(([l,t])=>$("ideas").append(h("button",{type:"button",onclick:()=>{$("raw").value=t;$("raw").focus();save()}},l)));
+IDEAS.forEach(([l,t],i)=>$("ideas").append(h("button",{type:"button",style:"--i:"+i,onclick:()=>{$("raw").value=t;$("raw").focus();save();sendReady()}},l)));
 const tog=(id,get,setv)=>{const b=$(id);const d=()=>b.setAttribute("aria-pressed",String(get()));b.onclick=()=>{setv(!get());d();save()};d()};
 tog("askT",()=>askFirst,v=>askFirst=v);tog("webT",()=>web,v=>web=v);
 function save(){store.set("sp3_state",{raw:$("raw").value,target:target(),depth:depth(),askFirst2:askFirst,web})}
@@ -597,7 +633,7 @@ const COPY={build:{h:"Turn a rough idea into an expert prompt",l:"Type it the la
  fb:{h:"Make your feedback land",l:"For a chat that's already going. It tightens your message so the AI gets it the first time, keeps your meaning and adds nothing you didn't say.",ph:"the dropdown looks like edge and the page scrolls i dont want that, also make the score thing bigger",hint:"Tip: attach a screenshot in the chat itself when it's about how something looks."}};
 let mode=store.get("sp_mode","build")==="fb"?"fb":"build",fbLast="";
 set("mBuild",ic("spark",14)+"Build a prompt");set("mFb",ic("ask",14)+"Quick feedback");set("fbI",ic("check",15));set("fbCopy",ic("copy",14)+"Copy");set("fbGh",ic("warn",15)+"Still a bit vague. Answer these in your message to make it clearer:");
-function setMode(m,anim){mode=m;store.set("sp_mode",m);const fb=m==="fb";
+function setMode(m,anim){mode=m;store.set("sp_mode",m);const fb=m==="fb";requestAnimationFrame(moveModes);
  $("mBuild").setAttribute("aria-selected",String(!fb));$("mFb").setAttribute("aria-selected",String(fb));
  const c=COPY[m];$("hTitle").textContent=c.h;$("lead").textContent=c.l;$("raw").placeholder=c.ph;$("lstat").textContent=sample&&!window.claude?"Demo mode: sample answers, not real Claude.":c.hint;$("lstat").style.color="";
  [dT.wrap,dD.wrap,$("askT"),$("webT"),$("meBtn"),$("addDD"),$("ideas")].forEach(e=>e.hidden=fb);$("atts").hidden=fb||!S.docs.length;
@@ -644,7 +680,7 @@ $("fbCopy").onclick=async()=>{try{await navigator.clipboard.writeText(fbLast);to
 
 // ---- views
 const scrollTop=()=>{$("scroll").scrollTop=0};
-const calm=matchMedia("(prefers-reduced-motion: reduce)");
+const calm={get matches(){return document.documentElement.classList.contains("calm")}};
 function view(w){closeDD();const go=()=>{$("landing").hidden=w;$("work").hidden=!w;$("newBtn").hidden=!w;$("histBtn").hidden=w||!hist.length;$("app").classList.toggle("inwork",w);scrollTop()};
  if(document.startViewTransition&&!calm.matches&&$("work").hidden!==!w){try{document.startViewTransition(go)}catch{go()}}else go()}
 function rise(root){if(calm.matches)return;[...root.querySelectorAll(".card")].forEach((c,i)=>{c.classList.remove("rise");c.style.setProperty("--i",i);void c.offsetWidth;c.classList.add("rise")})}
@@ -887,7 +923,21 @@ function fail(e){
  if(S.final)renderPrompt(S.final);
 }
 
-$("go").onclick=()=>mode==="fb"?feedback():start(false);
+$("go").onclick=()=>{const g=$("go");g.classList.remove("ping");void g.offsetWidth;g.classList.add("ping");setTimeout(()=>g.classList.remove("ping"),600);mode==="fb"?feedback():start(false)};
+// ---- motion helpers: glowing send, sliding mode highlight, typing placeholder
+function sendReady(){$("go").classList.toggle("ready",!!$("raw").value.trim())}
+$("raw").addEventListener("input",sendReady);sendReady();
+function moveModes(){const m=document.querySelector(".modes"),b=m&&m.querySelector("[aria-selected=true]");if(!b||!b.offsetWidth)return;m.style.setProperty("--mx",b.offsetLeft+"px");m.style.setProperty("--mw",b.offsetWidth+"px");m.classList.add("ready")}
+addEventListener("resize",moveModes);requestAnimationFrame(()=>requestAnimationFrame(moveModes));document.fonts&&document.fonts.ready.then(moveModes);
+const PH={build:["make me a game like snake but cooler with powerups idk","build a website for my lawn care business","my python script is slow pls fix","explain how mortgages work like im 15","write a cover letter for a barista job"],fb:["the dropdown looks like edge and the page scrolls, make the score thing bigger","too many buttons, make it simpler and the text is too small","it crashes when i click save twice"]};
+(function phLoop(){let i=0,pos=0,del=false,last=mode;const R=$("raw");
+ const step=()=>{let wait=45;
+  if(calm.matches||document.activeElement===R||R.value){R.placeholder=COPY[mode].ph;wait=700}
+  else{if(last!==mode){last=mode;i=0;pos=0;del=false}const list=PH[mode]||PH.build,t=list[i%list.length];
+   if(!del){pos++;R.placeholder=t.slice(0,pos)+"▍";wait=28+Math.random()*55;if(pos>=t.length){del=true;wait=1900;R.placeholder=t}}
+   else{pos-=3;R.placeholder=t.slice(0,Math.max(0,pos))+"▍";wait=16;if(pos<=0){del=false;pos=0;i++;wait=380}}}
+  setTimeout(step,wait)};
+ setTimeout(step,1200)})();
 $("write").onclick=async()=>{ctl=new AbortController();try{await write()}catch(e){fail(e)}finally{busy(false)}};
 async function doCopy(){try{await navigator.clipboard.writeText(full());toast(S.gdocs.length?`Copied with ${S.gdocs.length} attachment${S.gdocs.length>1?"s":""}. Paste it into ${TARGETS[target()]}`:"Copied. Paste it into "+TARGETS[target()])}catch{status("Copy was blocked. Click Edit, select all with Ctrl+A, then Ctrl+C.",true)}}
 $("copy").onclick=$("copy2").onclick=doCopy;
@@ -947,6 +997,9 @@ async function openSettings(needKey){
  const push=async()=>{cfg=await inv("settings_set",{settings:cfg}).catch(()=>cfg);draw()};
  const sw=(k,t,sub)=>{const b=h("button",{class:"sw",type:"button",role:"switch"},h("span",{},t,h("small",{},sub)),h("i"));b.onclick=()=>{cfg[k]=!cfg[k];push()};b.dataset.k=k;return b};
  const sws=[sw("shortcut","Quick-open shortcut","Ctrl+Shift+Space shows or hides Super Prompt from anywhere"),sw("close_to_tray","Keep running in the tray","Closing the window hides it next to the clock"),sw("autostart","Start with Windows","Opens quietly in the tray when you sign in")];
+ const anim=h("button",{class:"sw",type:"button",role:"switch"},h("span",{},"Animations",h("small",{},"Smooth motion and effects, even if Windows animations are off")),h("i"));
+ const drawAnim=()=>anim.setAttribute("aria-checked",String(!calm.matches));
+ anim.onclick=()=>{const on=calm.matches;document.documentElement.classList.toggle("calm",!on);try{localStorage.setItem("sp_anim",String(on))}catch{}drawAnim();moveModes()};drawAnim();
  const mb=MODELS.map(([v,l,d])=>{const b=h("button",{type:"button"},h("span",{},l),h("small",{},d));b.onclick=()=>{cfg.model=v;push()};b.dataset.v=v;return b});
  const draw=()=>{sws.forEach(b=>b.setAttribute("aria-checked",String(!!cfg[b.dataset.k])));mb.forEach(b=>b.setAttribute("aria-pressed",String(cfg.model===b.dataset.v)))};
  const upMsg=h("p",{class:"msg"},`Version ${ver}. Updates install automatically when you say so.`),upB=h("button",{class:"btn sec",type:"button"},"Check for updates");
@@ -956,7 +1009,7 @@ async function openSettings(needKey){
  const body=h("div",{class:"set"},
   h("section",{},h("h4",{},"Claude API key"),h("div",{class:"row"},inp,saveB,rmB),msg,h("p",{class:"msg"},"Get one at ",h("button",{class:"lnk",type:"button",onclick:()=>inv("open_keys_page")},"console.anthropic.com"),". You pay Anthropic per use; most prompts cost a few cents.")),
   h("section",{},h("h4",{},"Model"),h("div",{class:"models"},...mb)),
-  h("section",{},h("h4",{},"App"),...sws),
+  h("section",{},h("h4",{},"App"),anim,...sws),
   h("section",{},h("h4",{},"Updates"),upMsg,h("div",{class:"row"},upB)));
  keyState();draw();
  modal("Settings",null,body,close=>[h("button",{class:"btn",type:"button",onclick:close},"Done")]);
