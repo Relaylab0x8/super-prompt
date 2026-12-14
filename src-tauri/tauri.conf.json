@@ -1,0 +1,46 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Super Prompt",
+  "version": "1.0.0",
+  "identifier": "com.superprompt.desktop",
+  "build": { "frontendDist": "../ui" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Super Prompt",
+        "width": 1180,
+        "height": 820,
+        "minWidth": 420,
+        "minHeight": 540,
+        "center": true,
+        "decorations": false,
+        "shadow": true,
+        "visible": false,
+        "backgroundColor": "#09090b",
+        "theme": "Dark"
+      }
+    ],
+    "security": { "csp": null }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "createUpdaterArtifacts": true,
+    "publisher": "Super Prompt",
+    "shortDescription": "Turn rough ideas into expert prompts",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"],
+    "windows": {
+      "webviewInstallMode": { "type": "downloadBootstrapper" },
+      "nsis": { "installMode": "currentUser", "installerIcon": "icons/icon.ico" }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDdFNUFGOUQyNUM4REVBNEIKUldSTDZvMWMwdmxhZmxTa1FmaEVYOS9rdC9yUm1XRUV3SHVuSXdRVFZZcHFkc3B5SVNPVHppbjkK",
+      "endpoints": ["https://github.com/Relaylab0x8/super-prompt/releases/latest/download/latest.json"],
+      "windows": { "installMode": "passive" }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+node_modules/
+src-tauri/target/
+src-tauri/gen/
+# machine-specific build folder setting
+src-tauri/.cargo/
+*.key

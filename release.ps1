@@ -1,0 +1,23 @@
+# Builds, signs and publishes a new release that installed copies will pick up.
+param([Parameter(Mandatory)][string]$Notes)
+$ErrorActionPreference = "Stop"
+$conf = Get-Content "src-tauri/tauri.conf.json" -Raw | ConvertFrom-Json
+$v = $conf.version
+$env:TAURI_SIGNING_PRIVATE_KEY = "$env:USERPROFILE\.super-prompt\updater.key"
+$env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = ""
+npx tauri build
+if ($LASTEXITCODE) { throw "Build failed" }
+$target = (cargo metadata --format-version 1 --no-deps --manifest-path src-tauri/Cargo.toml | ConvertFrom-Json).target_directory
+$dir = Join-Path $target "release/bundle/nsis"
+$asset = "Super-Prompt_${v}_x64-setup.exe"
+$out = Join-Path $env:TEMP "super-prompt-release-$v"
+New-Item -ItemType Directory -Force $out | Out-Null
+Copy-Item (Join-Path $dir "Super Prompt_${v}_x64-setup.exe") (Join-Path $out $asset) -Force
+$sig = Get-Content (Join-Path $dir "Super Prompt_${v}_x64-setup.exe.sig") -Raw
+$repo = (gh repo view --json nameWithOwner -q .nameWithOwner)
+$latest = [ordered]@{
+  version = $v; notes = $Notes; pub_date = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+  platforms = @{ "windows-x86_64" = @{ signature = $sig.Trim(); url = "https://github.com/$repo/releases/download/v$v/$asset" } }
+}
+$latest | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $out "latest.json") -Encoding utf8
+gh release create "v$v" (Join-Path $out $asset) (Join-Path $out "latest.json") --title "Super Prompt $v" --notes $Notes

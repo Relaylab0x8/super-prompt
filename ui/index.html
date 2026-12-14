@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Super Prompt</title>
+<meta name="claude:search" content="A prompt builder app that turns a rough, lazy request into an expert prompt for Claude. You can attach files, paste text and keep an About you profile for context; it asks quick multiple-choice questions, proposes the best tools that you can swap, writes the prompt, reviews it, scores it before and after, and test drives both prompts. Sleek near-black app window with a central composer, in-app menus and a step rail. Also called a prompt engineer, prompt improver or prompt generator.">
+<style>@font-face{font-family:Geist;src:url(fonts/Geist-Variable.woff2) format("woff2");font-weight:100 900;font-display:block}@font-face{font-family:"Geist Mono";src:url(fonts/GeistMono-Variable.woff2) format("woff2");font-weight:100 900;font-display:block}</style>
+<style>
+@property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
+:root{color-scheme:light dark;
+--bg:light-dark(#fafafa,#09090b);--s1:light-dark(#fff,#111113);--s2:light-dark(#f4f4f5,#18181b);--s3:light-dark(#e4e4e7,#27272a);
+--bd:light-dark(rgba(0,0,0,.08),rgba(255,255,255,.07));--bd2:light-dark(rgba(0,0,0,.14),rgba(255,255,255,.13));
+--ink:light-dark(#09090b,#fafafa);--mute:light-dark(#52525b,#a1a1aa);--faint:light-dark(#71717a,#71717a);
+--acc:#4f8cff;--acct:light-dark(#2563eb,#8ab4ff);--accbg:light-dark(rgba(79,140,255,.10),rgba(79,140,255,.14));
+--dot:light-dark(rgba(0,0,0,.09),rgba(255,255,255,.07));--sh:light-dark(0 1px 2px rgba(0,0,0,.05),0 1px 0 rgba(255,255,255,.04) inset);
+--pop:light-dark(0 16px 40px -8px rgba(0,0,0,.18),0 16px 40px -8px rgba(0,0,0,.7));
+--mono:"Geist Mono",ui-monospace,Consolas,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;scrollbar-width:thin;scrollbar-color:var(--s3) transparent}
+[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 Geist,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+::selection{background:color-mix(in srgb,var(--acc) 35%,transparent)}
+svg{flex:none}
+.app{height:100dvh;display:flex;flex-direction:column;position:relative}
+.bg{position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:radial-gradient(var(--dot) 1px,transparent 1.2px);background-size:22px 22px;-webkit-mask-image:radial-gradient(ellipse 80% 55% at 50% 0%,#000 25%,transparent 75%);mask-image:radial-gradient(ellipse 80% 55% at 50% 0%,#000 25%,transparent 75%)}
+nav{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;height:56px;padding:0 18px;border-bottom:1px solid transparent}
+.inwork nav{border-color:var(--bd)}
+.logo{display:flex;align-items:center;gap:9px;font-weight:600;letter-spacing:-.01em;background:none;border:0;padding:0;min-height:40px;white-space:nowrap}
+.logo b{display:grid;place-items:center;width:26px;height:26px;border-radius:7px;background:var(--ink);color:var(--bg)}
+.navr{display:flex;gap:8px;justify-content:flex-end}
+.ghost{display:inline-flex;align-items:center;gap:7px;background:none;border:1px solid var(--bd2);border-radius:9px;padding:0 12px;min-height:36px;font-size:13.5px;color:var(--mute);white-space:nowrap}
+.ghost:hover{color:var(--ink);background:var(--s2)}
+.ghost.hi{color:var(--bg);background:var(--ink);border-color:var(--ink)}
+@media(max-width:560px){.ghost .lbl{display:none}}
+/* landing */
+#landing{flex:1;min-height:0;overflow:auto;display:flex;padding:20px}
+.lin{margin:auto;width:100%;max-width:780px;text-align:center;position:relative;padding-bottom:4vh}
+.glow{position:absolute;left:50%;top:-60px;width:min(720px,90vw);height:320px;translate:-50% 0;background:radial-gradient(closest-side,rgba(79,140,255,.2),transparent);filter:blur(30px);pointer-events:none;z-index:-1}
+h1{font-size:clamp(30px,5vw,54px);line-height:1.04;letter-spacing:-.035em;font-weight:600;margin:0 auto 12px;max-width:15ch}
+.lead{color:var(--mute);font-size:clamp(14.5px,1.5vw,16.5px);margin:0 auto 28px;max-width:54ch}
+.composer{position:relative;text-align:start;background:var(--s1);border:1px solid var(--bd2);border-radius:20px;box-shadow:0 20px 60px -20px rgba(0,0,0,.35),var(--sh)}
+.composer::before{content:"";position:absolute;inset:-1px;border-radius:21px;padding:1.5px;background:conic-gradient(from var(--a),transparent 0 62%,var(--acc) 80%,#b9d1ff 88%,transparent 96%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0;transition:opacity .3s;pointer-events:none}
+.composer:focus-within::before,.composer.busy::before,.composer.drag::before{opacity:1}
+.composer.drag{background:color-mix(in srgb,var(--acc) 6%,var(--s1))}
+@media(prefers-reduced-motion:no-preference){.composer::before{animation:spin 3.5s linear infinite}@keyframes spin{to{--a:360deg}}}
+#atts{display:flex;flex-wrap:wrap;gap:6px;padding:12px 14px 0}
+.att{display:inline-flex;align-items:center;gap:7px;max-width:100%;height:32px;padding:0 4px 0 10px;border-radius:9px;background:var(--s2);border:1px solid var(--bd);font-size:12.5px}
+.att b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px}
+.att span{color:var(--faint);font:11.5px var(--mono)}
+.att button{display:grid;place-items:center;width:24px;height:24px;border:0;border-radius:6px;background:none;color:var(--faint)}
+.att button:hover{background:var(--s3);color:var(--ink)}
+#raw{display:block;width:100%;border:0;background:none;resize:none;padding:18px 20px 6px;font-size:17px;line-height:1.5;min-height:84px;max-height:32vh;field-sizing:content}
+#raw:focus{outline:none}
+#raw::placeholder{color:var(--faint)}
+.tb{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:10px 10px 10px 12px}
+.pill{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 11px;border-radius:999px;border:1px solid var(--bd2);background:var(--s1);font-size:13px;color:var(--mute);white-space:nowrap}
+.pill:hover{color:var(--ink);background:var(--s2)}
+.pill svg:last-child{opacity:.6}
+.pill[aria-pressed=true]{color:var(--acct);background:var(--accbg);border-color:color-mix(in srgb,var(--acc) 40%,transparent)}
+.pill.round{width:34px;padding:0;justify-content:center}
+.pill.round svg:last-child{opacity:1}
+.grow{flex:1}
+.kbd{font:11.5px var(--mono);color:var(--faint);margin-inline-end:4px}
+@media(max-width:620px){.kbd{display:none}}
+.send{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);transition:transform .15s,opacity .15s;flex:none}
+.send:hover{transform:scale(1.06)}
+.send:disabled{opacity:.35;transform:none;cursor:default}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:16px auto 0}
+.chips button{border:1px solid var(--bd);background:color-mix(in srgb,var(--s1) 70%,transparent);border-radius:999px;padding:0 13px;min-height:34px;font-size:13px;color:var(--mute);transition:.15s}
+.chips button:hover{color:var(--ink);border-color:var(--bd2)}
+.hint{margin:16px 0 0;font-size:12.5px;color:var(--faint)}
+html.native,html.native body{user-select:none;-webkit-user-select:none;cursor:default}
+html.native :is(input,textarea,#prompt,#fbText,.rp,.x,.live,pre,code){user-select:text;-webkit-user-select:text}
+html.native button,html.native a{cursor:default}
+html.native nav{padding-right:8px}
+.wc{display:flex;gap:2px;margin-left:6px;padding-left:8px;border-left:1px solid var(--bd)}
+.wc button{width:38px;height:32px;display:grid;place-items:center;border:0;border-radius:8px;background:none;color:var(--mute);transition:background .15s,color .15s}
+.wc button:hover{background:var(--s3);color:var(--ink)}
+.wc button.x:hover{background:#e5484d;color:#fff}
+.set{display:grid;gap:18px;margin:4px 0 6px;max-height:min(62vh,560px);overflow:auto;padding-right:4px}
+.set section{display:grid;gap:8px}
+.set h4{margin:0;font-size:12px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;color:var(--faint)}
+.set .row{display:flex;gap:8px;align-items:center}
+.set input[type=password]{flex:1;min-width:0;height:38px;padding:0 12px;border-radius:10px;border:1px solid var(--bd2);background:var(--s2);color:var(--ink);font:13px var(--mono);outline:none}
+.set input[type=password]:focus{border-color:var(--acct)}
+.set .msg{font-size:13px;color:var(--mute);margin:0}
+.set .msg.ok{color:#4ade80}.set .msg.bad{color:#f87171}
+.set .lnk{border:0;background:none;padding:0;color:var(--acct);font-size:13px}
+.set .lnk:hover{text-decoration:underline}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 12px;border:1px solid var(--bd);border-radius:12px;background:var(--s2);font-size:14px;text-align:start;color:var(--ink);width:100%}
+.sw small{display:block;color:var(--faint);font-size:12.5px}
+.sw i{flex:none;width:36px;height:20px;border-radius:99px;background:var(--s3);position:relative;transition:background .2s}
+.sw i::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+.sw[aria-checked=true] i{background:var(--acct)}
+.sw[aria-checked=true] i::after{transform:translateX(16px)}
+.models{display:grid;gap:6px}
+.models button{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--bd);border-radius:12px;background:var(--s2);color:var(--ink);font-size:14px;text-align:start}
+.models button small{color:var(--faint);font-size:12.5px}
+.models button[aria-pressed=true]{border-color:var(--acct);background:color-mix(in srgb,var(--acct) 10%,var(--s2))}
+@media(prefers-reduced-motion:no-preference){
+.composer.sent{animation:sent .2s cubic-bezier(.4,0,1,1) both}
+@keyframes sent{to{transform:translateY(-14px) scale(.985);opacity:.55;filter:blur(1.5px)}}
+#prompt.swap{animation:swap .45s cubic-bezier(.2,.8,.2,1) both}
+@keyframes swap{from{opacity:.35;filter:blur(3px)}}
+}
+.modes{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--bd);border-radius:12px;background:color-mix(in srgb,var(--s1) 80%,transparent);margin:0 auto 16px}
+.modes button{display:inline-flex;align-items:center;gap:7px;border:0;background:none;border-radius:9px;padding:0 14px;height:34px;font-size:13.5px;color:var(--mute);transition:background .2s,color .2s}
+.modes button:hover{color:var(--ink)}
+.modes button[aria-selected=true]{background:var(--s3);color:var(--ink)}
+.fb{margin-top:16px;text-align:start;overflow:hidden}
+.fbh{display:flex;align-items:center;gap:8px;padding:0 8px 0 16px;height:46px;border-bottom:1px solid var(--bd);background:var(--s2);font-size:13px;font-weight:500;color:var(--mute)}
+.fbh svg{color:var(--acct)}
+#fbText{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15.5px;line-height:1.6;padding:16px 18px 6px}
+#fbText.live::after{margin-left:3px}
+.fbb{padding:4px 18px 16px}
+.orig{font-size:13px;color:var(--faint);margin:6px 0 0;overflow-wrap:anywhere}
+.orig b{font-weight:500;color:var(--mute)}
+.gaps{margin-top:12px;padding:12px 14px;border-radius:10px;background:color-mix(in srgb,#f59e0b 9%,transparent);border:1px solid color-mix(in srgb,#f59e0b 25%,transparent);font-size:13.5px}
+.gaps p{margin:0 0 6px;font-weight:500;display:flex;gap:8px;align-items:center}
+.gaps p svg{color:#f59e0b}
+.gaps ul{margin:0;padding-left:20px;color:var(--mute)}
+.gaps li{margin:3px 0}
+.fbm .lin>h1,.fbm .lin>.lead{animation:up .45s cubic-bezier(.2,.8,.2,1) both}
+/* in-app menus */
+.dd{position:relative;display:inline-flex}
+.dd.full{display:flex;width:100%}
+.menu{position:absolute;left:0;top:calc(100% + 6px);min-width:230px;max-width:min(360px,86vw);max-height:min(360px,60vh);overflow:auto;background:var(--s1);border:1px solid var(--bd2);border-radius:12px;padding:5px;box-shadow:var(--pop);z-index:60;text-align:start}
+.dd.full .menu{right:0;max-width:none}
+.dd.up .menu{top:auto;bottom:calc(100% + 6px)}
+.menu button{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:start;border:0;background:none;border-radius:8px;padding:8px 10px;font-size:13.5px;color:var(--ink);line-height:1.35}
+.menu button:hover,.menu button:focus{background:var(--s2);outline:none}
+.menu .ck{width:14px;height:18px;display:grid;place-items:center;color:var(--acct);flex:none}
+.menu small{display:block;color:var(--faint);font-size:12px;margin-top:2px}
+.menu hr{border:0;border-top:1px solid var(--bd);margin:4px 2px}
+.ddb{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;background:var(--s2);border:1px solid var(--bd);border-radius:10px;padding:0 12px;min-height:42px;font-size:15px;font-weight:500;text-align:start}
+.ddb:hover{border-color:var(--bd2)}
+.ddb[aria-expanded=true]{border-color:var(--acc);box-shadow:0 0 0 3px var(--accbg)}
+.ddb .dv,.pill .dv{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ddb svg{color:var(--faint)}
+/* modal */
+.ov{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.55);backdrop-filter:blur(4px);display:grid;place-items:center;padding:20px}
+.sheet{width:100%;max-width:560px;max-height:calc(100dvh - 40px);overflow:auto;background:var(--s1);border:1px solid var(--bd2);border-radius:18px;padding:20px;box-shadow:var(--pop)}
+.sheet h3{margin:0 0 4px;font-size:18px;font-weight:600;letter-spacing:-.01em}
+.sheet p{margin:0 0 14px;color:var(--mute);font-size:13.5px}
+.sheet textarea,.sheet input{width:100%;background:var(--s2);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;font-size:16px;line-height:1.5;resize:vertical}
+.sheet input{margin-bottom:10px;min-height:42px}
+.sheet textarea:focus,.sheet input:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px var(--accbg)}
+.hl{display:flex;flex-direction:column;border:1px solid var(--bd);border-radius:12px;overflow:hidden}
+.hl button{display:flex;align-items:center;gap:12px;text-align:start;border:0;background:none;padding:12px 14px;min-height:48px}
+.hl button+button{border-top:1px solid var(--bd)}
+.hl button:hover{background:var(--s2)}
+.hl div{flex:1}
+.hl b{display:block;font-weight:500;font-size:14px}
+.hl span{display:block;color:var(--faint);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hl em{font:normal 11.5px var(--mono);color:var(--faint);flex:none}
+/* workspace */
+#work{flex:1;min-height:0;display:grid;grid-template-columns:260px minmax(0,1fr)}
+.rail{border-right:1px solid var(--bd);padding:18px;overflow:auto;display:flex;flex-direction:column;gap:18px}
+.req{border:1px solid var(--bd);border-radius:14px;padding:12px 14px;background:var(--s1);font-size:13.5px}
+.req small{display:block;font:500 11px var(--mono);color:var(--faint);margin-bottom:4px}
+.req p{margin:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.req .rd{margin-top:8px;color:var(--faint);font-size:12.5px;display:flex;align-items:center;gap:6px}
+.steps{list-style:none;margin:0;padding:0}
+.steps li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;padding:0 0 22px;position:relative}
+.steps li:not(:last-child)::after{content:"";position:absolute;left:13.5px;top:30px;bottom:4px;width:1px;background:var(--bd2)}
+.steps li.done:not(:last-child)::after{background:var(--acc)}
+.steps .ic{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--bd2);background:var(--s1);color:var(--faint);font:500 11px var(--mono)}
+.steps li.on .ic{border-color:var(--acc);color:var(--acct);box-shadow:0 0 0 4px var(--accbg)}
+.steps li.done .ic{background:var(--acc);border-color:var(--acc);color:#fff}
+.steps b{display:block;font-weight:500;font-size:14px;line-height:28px;color:var(--mute)}
+.steps li.on b,.steps li.done b{color:var(--ink)}
+.steps span{display:block;color:var(--faint);font-size:12.5px;line-height:1.35;margin-top:-2px}
+.bar{height:2px;border-radius:2px;background:var(--s3);overflow:hidden;margin-top:8px;display:none}
+.steps li.on .bar{display:block}
+.bar i{display:block;height:100%;width:40%;background:var(--acc);border-radius:2px}
+@media(prefers-reduced-motion:no-preference){.bar i{animation:slide 1.2s ease-in-out infinite}@keyframes slide{from{translate:-100%}to{translate:260%}}}
+.main{display:flex;flex-direction:column;min-height:0}
+#scroll{flex:1;min-height:0;overflow:auto;padding:22px clamp(16px,3vw,36px) 36px;scroll-padding-top:16px}
+.inner{max-width:1000px;margin:auto}
+.dock{flex:none;border-top:1px solid var(--bd);padding:12px clamp(16px,3vw,36px);background:var(--bg)}
+.dockin{max-width:1000px;margin:auto;display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.mini{flex:1 1 320px;display:flex;align-items:flex-end;gap:6px;background:var(--s1);border:1px solid var(--bd2);border-radius:14px;padding:5px 5px 5px 14px}
+.mini:focus-within{border-color:var(--acc);box-shadow:0 0 0 3px var(--accbg)}
+#refine{flex:1;border:0;background:none;resize:none;font-size:15px;line-height:1.5;padding:6px 0;min-height:36px;max-height:140px;field-sizing:content}
+#refine:focus{outline:none}
+#refine::placeholder{color:var(--faint)}
+.mini .send{width:34px;height:34px}
+@media(max-width:860px){#work{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}.rail{border-right:0;border-bottom:1px solid var(--bd);padding:10px 14px;overflow:visible}.req{display:none}.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.steps li{grid-template-columns:minmax(0,1fr);padding:0;text-align:center;justify-items:center;gap:4px}.steps li::after{display:none}.steps span,.bar{display:none!important}.steps b{line-height:1.3;font-size:12.5px}}
+.stat{display:flex;align-items:center;gap:10px;min-height:24px;color:var(--mute);font-size:13.5px;margin:0 0 14px}
+.stat.err{color:#f87171}
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid var(--s3);border-top-color:var(--acc)}
+@media(prefers-reduced-motion:no-preference){.spin{animation:r .8s linear infinite}@keyframes r{to{rotate:360deg}}}
+h2{font-size:clamp(21px,2.4vw,26px);letter-spacing:-.025em;font-weight:600;margin:0 0 4px;line-height:1.2}
+.sub{color:var(--mute);margin:0 0 18px}
+section.blk{margin-bottom:40px}
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:16px;box-shadow:var(--sh)}
+.cp{padding:18px}
+.ch{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:var(--mute);margin:0 0 14px}
+.ch svg{color:var(--faint)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media(max-width:1060px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.col{display:flex;flex-direction:column;gap:14px}
+.field{display:block;margin-bottom:14px}
+.field:last-child{margin:0}
+.field span{display:block;font-size:12.5px;color:var(--faint);margin-bottom:5px}
+.field textarea{width:100%;background:var(--s2);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;resize:vertical;font-size:15px;line-height:1.5}
+.field textarea:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px var(--accbg)}
+.qq+.qq{margin-top:16px;padding-top:16px;border-top:1px solid var(--bd)}
+.qq p{margin:0 0 9px;font-weight:500;font-size:14.5px}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opts button{border:1px solid var(--bd2);background:var(--s1);border-radius:9px;padding:0 12px;min-height:36px;font-size:13.5px;color:var(--mute);transition:.12s}
+.opts button:hover{color:var(--ink)}
+.opts button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.opts input{border:1px dashed var(--bd2);background:none;border-radius:9px;padding:0 12px;min-height:36px;font-size:15px;flex:1 1 150px}
+.opts input:focus{outline:none;border-style:solid;border-color:var(--acc)}
+.tool{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.tool+.tool{margin-top:14px;padding-top:14px;border-top:1px solid var(--bd)}
+.tool .a{font:500 11.5px var(--mono);color:var(--faint)}
+.tool p{margin:0;font-size:13.5px;color:var(--mute)}
+.sw{display:flex;align-items:flex-start;gap:12px;width:100%;text-align:start;background:none;border:0;padding:10px 0;border-top:1px solid var(--bd)}
+.sw:first-of-type{border-top:0;padding-top:0}
+.sw .k{flex:none;width:36px;height:22px;border-radius:999px;background:var(--s3);position:relative;transition:.2s;margin-top:1px}
+.sw .k::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:.2s}
+.sw[aria-checked=true] .k{background:var(--acc)}
+.sw[aria-checked=true] .k::after{left:17px}
+.sw b{display:block;font-weight:500;font-size:14px}
+.sw div span{display:block;font-size:13px;color:var(--mute)}
+.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px;font-size:13.5px;color:var(--mute)}
+.list li{display:flex;gap:9px;align-items:flex-start}
+.list svg{margin-top:3px}
+.warn svg{color:#f59e0b}.ok svg{color:#22c55e}
+.cta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:42px;padding:0 18px;border-radius:10px;border:1px solid transparent;background:var(--ink);color:var(--bg);font-weight:500;font-size:14px;transition:.15s;white-space:nowrap}
+.btn:hover{opacity:.88}
+.btn.sec{background:var(--s1);color:var(--ink);border-color:var(--bd2)}
+.btn.sec:hover{background:var(--s2);opacity:1}
+.btn:disabled{opacity:.4;cursor:default}
+.note{font-size:12.5px;color:var(--faint)}
+.skel{border-radius:8px;background:linear-gradient(90deg,var(--s2) 0,var(--s3) 50%,var(--s2) 100%);background-size:200% 100%;height:14px;margin:10px 0}
+@media(prefers-reduced-motion:no-preference){.skel{animation:sh 1.3s linear infinite}@keyframes sh{to{background-position:-200% 0}}}
+/* output */
+.outg{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:16px;align-items:start}
+@media(max-width:1120px){.outg{grid-template-columns:minmax(0,1fr)}}
+.side{position:sticky;top:0}
+@media(max-width:1120px){.side{position:static}}
+.ed{overflow:hidden}
+.edh{display:flex;align-items:center;gap:10px;padding:0 8px 0 14px;height:46px;border-bottom:1px solid var(--bd);background:var(--s2);font:500 12.5px var(--mono);color:var(--mute)}
+.edh>span{display:flex;align-items:center;white-space:nowrap}
+.ib{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:8px;border:0;background:none;color:var(--mute);font:500 12.5px Geist,sans-serif}
+.ib:hover{background:var(--s3);color:var(--ink)}
+.ib:disabled{opacity:.4;cursor:default;background:none}
+@media(max-width:460px){.edh .fn{display:none}}
+.edb{padding:18px 20px 22px}
+.edb .t{font:500 12.5px var(--mono);color:var(--acct)}
+.edb .t.c{color:var(--faint)}
+.edb .s+.s{margin-top:16px}
+.edb .x{white-space:pre-wrap;overflow-wrap:anywhere;padding:4px 0 4px 14px;border-left:1px solid var(--bd2);margin:4px 0 4px 3px;font-size:14.5px}
+.edb .x.p{border:0;padding-left:0;margin-left:0}
+.docs{border:1px dashed var(--bd2);border-radius:10px;padding:10px 12px;margin-bottom:16px;font-size:13px;color:var(--mute)}
+.docs b{font:500 12.5px var(--mono);color:var(--acct);margin-right:6px}
+.docs ul{margin:6px 0 0;padding-left:18px}
+.live{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.6 var(--mono);color:var(--mute)}
+.live::after{content:"";display:inline-block;width:7px;height:15px;background:var(--acc);vertical-align:-3px;margin-left:2px}
+@media(prefers-reduced-motion:no-preference){.live::after{animation:bl 1s steps(1) infinite}@keyframes bl{50%{opacity:0}}}
+#editor{width:100%;min-height:50vh;border:0;background:none;resize:vertical;font:13px/1.6 var(--mono);padding:0}
+#editor:focus{outline:none}
+.gauge{display:flex;align-items:center;gap:16px;margin-bottom:14px}
+.gauge svg{width:88px;height:88px;rotate:-90deg}
+.gauge circle{fill:none;stroke-width:8}
+.gauge .tr{stroke:var(--s3)}
+.gauge .vl{stroke:var(--acc);stroke-linecap:round;transition:stroke-dashoffset .9s ease}
+.gw{position:relative;flex:none}
+.gw b{position:absolute;inset:0;display:grid;place-items:center;font-size:23px;font-weight:600;letter-spacing:-.02em}
+.gauge p{margin:0;font-size:13px;color:var(--mute)}
+.gauge p strong{display:block;color:var(--ink);font-size:15px;font-weight:600}
+.dims .r{display:grid;grid-template-columns:5.8em minmax(0,1fr) 1.6em;gap:8px;align-items:center;font-size:12.5px;color:var(--mute);margin:9px 0}
+.dims .tk{position:relative;height:10px}
+.dims .tk i{position:absolute;left:0;height:4px;border-radius:2px}
+.dims .tk i:first-child{top:0;background:var(--s3);width:100%}
+.dims .tk i:nth-child(2){top:0;background:var(--faint)}
+.dims .tk i:nth-child(3){bottom:0;background:var(--acc)}
+.dims .n{text-align:end;color:var(--ink);font:500 12px var(--mono)}
+.leg{display:flex;gap:14px;font-size:12px;color:var(--faint);margin-top:12px}
+.leg span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--faint);margin-right:6px}
+.leg span+span::before{background:var(--acc)}
+.verd{font-size:13px;color:var(--mute);margin:12px 0 0;padding-top:12px;border-top:1px solid var(--bd)}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:800px){.duo{grid-template-columns:minmax(0,1fr)}}
+.duo .card{overflow:hidden}
+.duo .card.win{border-color:var(--acc);box-shadow:0 0 0 3px var(--accbg)}
+.badge{display:none!important;font:500 11px var(--mono);color:#fff;background:var(--acc);border-radius:6px;padding:2px 7px}
+.win .badge{display:inline-block!important}
+.resp{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;padding:16px 18px;max-height:60vh;overflow:auto;min-height:120px}
+.judge{margin-top:14px;display:flex;gap:10px;align-items:flex-start;font-size:14px}
+.judge svg{color:var(--acct);margin-top:3px}
+.toast{position:fixed;left:50%;bottom:24px;translate:-50% 20px;opacity:0;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:13.5px;font-weight:500;display:flex;gap:8px;align-items:center;transition:.25s;pointer-events:none;z-index:99;max-width:calc(100vw - 40px)}
+.toast.show{opacity:1;translate:-50% 0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* motion */
+@media(prefers-reduced-motion:no-preference){
+.lin>*{animation:up .7s cubic-bezier(.2,.8,.2,1) both}
+.lin>h1{animation-delay:.05s}.lin>.lead{animation-delay:.12s}.lin>.composer{animation-delay:.2s}.lin>.chips{animation-delay:.3s}.lin>.hint{animation-delay:.38s}
+.lin>.glow{animation:breathe 7s ease-in-out infinite alternate}
+@keyframes breathe{from{opacity:.75}to{opacity:1;scale:1.12}}
+@keyframes up{from{opacity:0;transform:translateY(16px);filter:blur(6px)}}
+.rise{animation:up .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*70ms)}
+.menu:not([hidden]){animation:pop .17s cubic-bezier(.2,.9,.3,1.1) both;transform-origin:top left}
+.dd.full .menu:not([hidden]){transform-origin:top center}
+.dd.up .menu:not([hidden]){transform-origin:bottom left}
+@keyframes pop{from{opacity:0;transform:scale(.95) translateY(-4px)}}
+.ov{animation:fade .2s ease-out both}.sheet{animation:sheet .32s cubic-bezier(.2,.9,.3,1.15) both}
+@keyframes fade{from{opacity:0}}@keyframes sheet{from{opacity:0;transform:scale(.94) translateY(12px)}}
+.att{animation:pop .22s cubic-bezier(.2,.9,.3,1.2) both}
+.steps li.just .ic{animation:tick .45s cubic-bezier(.3,1.7,.5,1)}
+@keyframes tick{from{transform:scale(.4);opacity:.3}}
+.inwork .rail{animation:slin .45s cubic-bezier(.2,.8,.2,1) both}
+@keyframes slin{from{opacity:0;transform:translateX(-14px)}}
+.dock:not([hidden]){animation:dockin .4s cubic-bezier(.2,.8,.2,1) both}
+@keyframes dockin{from{opacity:0;transform:translateY(100%)}}
+.btn,.pill,.send,.ghost,.opts button,.chips button,.ib,.sw .k{transition:transform .15s,background .15s,color .15s,border-color .15s,opacity .15s,box-shadow .15s}
+.btn:active,.pill:active,.ghost:active,.opts button:active,.chips button:active,.ib:active{transform:scale(.96)}
+.send:active{transform:scale(.9)}
+.chips button:hover{transform:translateY(-2px)}
+.card{transition:border-color .2s,box-shadow .2s}
+.duo .card.win{animation:win .6s ease-out}
+@keyframes win{0%{box-shadow:0 0 0 0 rgba(79,140,255,.6)}100%{box-shadow:0 0 0 3px var(--accbg)}}
+.live{animation:fade .3s both}
+::view-transition-old(root){animation:vt-out .22s ease-in both}
+::view-transition-new(root){animation:vt-in .38s cubic-bezier(.2,.8,.2,1) both}
+@keyframes vt-out{to{opacity:0;transform:scale(.985)}}
+@keyframes vt-in{from{opacity:0;transform:scale(1.015)}}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+<div class="bg"></div>
+<nav data-tauri-drag-region>
+<button class="logo" id="home" type="button"><b id="logoI"></b>Super Prompt</button>
+<div class="navr" data-tauri-drag-region>
+<button class="ghost" id="setBtn" type="button" hidden></button>
+<button class="ghost" id="histBtn" type="button" hidden></button>
+<button class="ghost" id="scBtn" type="button" hidden></button>
+<button class="ghost" id="appBtn" type="button" hidden></button>
+<button class="ghost" id="newBtn" type="button" hidden></button>
+</div>
+</nav>
+
+<section id="landing">
+<div class="lin">
+<div class="glow"></div>
+<div class="modes" role="tablist" aria-label="Mode"><button type="button" role="tab" id="mBuild" aria-selected="true"></button><button type="button" role="tab" id="mFb" aria-selected="false"></button></div>
+<h1 id="hTitle">Turn a rough idea into an expert prompt</h1>
+<p class="lead" id="lead">Type it the lazy way and press send. Super Prompt researches the best tools, writes the prompt and polishes it, all in one go.</p>
+<div class="composer" id="composer">
+<div id="atts" hidden></div>
+<label for="raw" class="sr">Your rough prompt</label>
+<textarea id="raw" rows="3" placeholder="make me a game like snake but cooler with powerups idk"></textarea>
+<div class="tb">
+<div class="dd" id="addDD"><button type="button" class="pill round" id="addBtn" aria-label="Add context" aria-haspopup="menu" aria-expanded="false"></button><div class="menu" id="addMenu" role="menu" hidden></div></div>
+<span id="ddT"></span><span id="ddD"></span>
+<button type="button" class="pill" id="askT" aria-pressed="true" title="Ask me a few questions before writing"></button>
+<button type="button" class="pill" id="webT" aria-pressed="true" title="Tell the AI to check the web for the latest tools"></button>
+<button type="button" class="pill" id="meBtn" aria-pressed="false" title="What Super Prompt knows about you"></button>
+<span class="grow"></span>
+<span class="kbd">Ctrl ↵</span>
+<button type="button" class="send" id="go" aria-label="Build my prompt"></button>
+</div>
+<input type="file" id="file" multiple hidden>
+</div>
+<div class="chips" id="ideas"></div>
+<div class="card fb" id="fbOut" hidden>
+<div class="fbh"><span id="fbI"></span><span>Tightened feedback</span><span class="grow"></span><span class="note" id="fbWc"></span><button class="ib" id="fbCopy" type="button" disabled></button></div>
+<div id="fbText"></div>
+<div class="fbb"><p class="orig" id="fbOrig"></p><div class="gaps" id="fbGaps" hidden><p id="fbGh"></p><ul id="fbGl"></ul></div></div>
+</div>
+<p class="hint" id="lstat">Drop files on the box, paste long text, or use + to add context.</p>
+</div>
+</section>
+
+<section id="work" hidden>
+<aside class="rail">
+<div class="req"><small>Your request</small><p id="reqT"></p><div class="rd" id="reqD" hidden></div></div>
+<ol class="steps" id="steps"></ol>
+</aside>
+<div class="main">
+<div id="scroll"><div class="inner">
+<div class="stat" id="status" role="status"></div>
+
+<section class="blk" id="briefSec" hidden>
+<h2 id="bTitle">The plan</h2>
+<p class="sub">Answer, swap or switch anything, then write the prompt.</p>
+<div id="briefSkel" class="card cp" hidden><div class="skel" style="width:40%"></div><div class="skel"></div><div class="skel" style="width:85%"></div><div class="skel" style="width:60%"></div><div class="skel" style="width:75%"></div></div>
+<div class="grid2" id="briefBody">
+<div class="col">
+<div class="card cp">
+<label class="field"><span>What you're really after</span><textarea id="bGoal" rows="3"></textarea></label>
+<label class="field"><span>Who it's for</span><textarea id="bAud" rows="2"></textarea></label>
+</div>
+<div class="card cp" id="qCard"><p class="ch" id="hQ"></p><div id="qs"></div></div>
+<div class="card cp"><p class="ch" id="hE"></p><div id="extras"></div></div>
+</div>
+<div class="col">
+<div class="card cp"><p class="ch" id="hT"></p><div id="tools"></div></div>
+<div class="card cp"><p class="ch" id="hP"></p><ul class="list warn" id="pits"></ul></div>
+<div class="card cp"><p class="ch" id="hD"></p><ul class="list ok" id="done"></ul></div>
+</div>
+</div>
+<div class="cta" id="writeRow"><button class="btn" id="write" type="button"></button><span class="note">Writes a draft, then reviews and rewrites it.</span></div>
+</section>
+
+<section class="blk" id="outSec" hidden>
+<h2>Your super prompt</h2>
+<p class="sub" id="outSub">Ready to paste.</p>
+<div class="outg">
+<div class="card ed">
+<div class="edh"><span id="fI"></span><span class="fn">super-prompt.xml</span><span class="grow"></span><span id="wc"></span><button class="ib" id="edit" type="button" disabled></button><button class="ib" id="copy" type="button" disabled></button></div>
+<div class="edb" id="prompt"></div>
+</div>
+<div class="side">
+<div class="card cp" id="scoreCard" hidden>
+<p class="ch" id="hS"></p>
+<div class="gauge"><div class="gw"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="tr" cx="50" cy="50" r="42"/><circle class="vl" id="ring" cx="50" cy="50" r="42" stroke-dasharray="263.9" stroke-dashoffset="263.9"/></svg><b id="scoreN"></b></div><p><strong id="scoreT"></strong><span id="scoreW"></span></p></div>
+<div class="dims" id="dims"></div>
+<div class="leg"><span>Rough</span><span>Super</span></div>
+<p class="verd" id="verdict"></p>
+</div>
+<div class="card cp" id="scoreSkel" hidden><p class="ch">Scoring…</p><div class="skel" style="height:80px;width:80px;border-radius:50%"></div><div class="skel"></div><div class="skel" style="width:70%"></div></div>
+</div>
+</div>
+</section>
+
+<section class="blk" id="testSec" hidden>
+<h2>Test drive</h2>
+<p class="sub">The same AI answers your rough prompt and the super prompt, attachments included.</p>
+<div class="duo">
+<div class="card" id="tA"><div class="edh"><span>Rough prompt</span><span class="badge">Winner</span><span class="grow"></span><span id="tAn"></span></div><div class="resp" id="tAr"></div></div>
+<div class="card" id="tB"><div class="edh"><span>Super prompt</span><span class="badge">Winner</span><span class="grow"></span><span id="tBn"></span></div><div class="resp" id="tBr"></div></div>
+</div>
+<div class="judge" id="judge" hidden></div>
+</section>
+</div></div>
+<div class="dock" id="dock" hidden>
+<div class="dockin">
+<div class="mini"><label for="refine" class="sr">Change something</label><textarea id="refine" rows="1" placeholder="Change something: use Python, make it shorter, aim it at kids…"></textarea><button type="button" class="send" id="doRefine" aria-label="Apply change"></button></div>
+<button class="btn sec" id="test" type="button"></button>
+<button class="btn" id="copy2" type="button"></button>
+</div>
+</div>
+</div>
+</section>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const T=window.__TAURI__,NATIVE=!!(T&&T.core);if(NATIVE)document.documentElement.classList.add("native");
+const I=(p,s=16)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const ICON={
+spark:'<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9Z"/><path d="M19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7Z"/>',
+up:'<path d="M12 19V5M5 12l7-7 7 7"/>',check:'<path d="M20 6 9 17l-5-5"/>',copy:'<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+pen:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',globe:'<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/>',
+ask:'<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>',
+mon:'<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>',sl:'<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
+down:'<path d="m6 9 6 6 6-6"/>',warn:'<path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3Z"/><path d="M12 9v4M12 17h.01"/>',
+ok:'<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',play:'<path d="m6 3 14 9-14 9Z"/>',
+file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/>',
+code:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M10 13l-2 2 2 2M14 17l2-2-2-2"/>',
+tools:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4Z"/>',plus:'<path d="M12 5v14M5 12h14"/>',
+gauge:'<path d="m12 14 4-4"/><path d="M3.3 19a10 10 0 1 1 17.4 0"/>',star:'<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1Z"/>',
+x:'<path d="M18 6 6 18M6 6l12 12"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',clip:'<path d="m21.4 11-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8l8.5-8.5a3.7 3.7 0 0 1 5.2 5.2l-8.5 8.5a1.8 1.8 0 0 1-2.6-2.6L15.5 7"/>',
+txt:'<path d="M4 6h16M4 12h16M4 18h10"/>',clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+dl:'<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',ext:'<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+key:'<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/>'};
+const ic=(n,s)=>I(ICON[n],s);
+const set=(id,html)=>{$(id).innerHTML=html};
+const h=(tag,props={},...kids)=>{const e=document.createElement(tag);for(const k in props){if(k==="class")e.className=props[k];else if(k==="html")e.innerHTML=props[k];else if(k.startsWith("on"))e.addEventListener(k.slice(2),props[k]);else e.setAttribute(k,props[k])}for(const c of kids)if(c!=null)e.append(c);return e};
+const words=s=>(String(s).trim().match(/\S+/g)||[]).length;
+const kch=n=>n<1000?n+" chars":(n/1000).toFixed(n<1e4?1:0)+"k chars";
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
+let tt;function toast(m){const t=$("toast");t.innerHTML=ic("check",15);t.append(m);t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),2200)}
+
+set("logoI",ic("spark",15));set("askT",ic("ask",14)+"Ask me first");set("webT",ic("globe",14)+"Web check");set("go",ic("up",18));set("addBtn",ic("plus",16));
+set("newBtn",ic("plus",14)+'<span class="lbl">New prompt</span>');set("histBtn",ic("clock",14)+'<span class="lbl">History</span>');set("write",ic("spark",16)+"Write the prompt");
+set("hQ",ic("ask",15)+"Quick questions");set("hE",ic("star",15)+"Extras that make it stand out");set("hT",ic("tools",15)+"Tools and methods");
+set("hP",ic("warn",15)+"Mistakes the AI will avoid");set("hD",ic("ok",15)+"Definition of done");set("hS",ic("gauge",15)+"Prompt score");
+set("fI",ic("code",14));set("edit",ic("pen",14)+"Edit");set("copy",ic("copy",14)+"Copy");set("copy2",ic("copy",15)+"Copy prompt");set("test",ic("play",14)+"Test drive");set("doRefine",ic("up",16));
+
+const TARGETS={chat:"Claude chat",code:"Claude Code",api:"API / system prompt",other:"Other AI"};
+const TARGET_DESC={chat:"claude.ai or the Claude app",code:"Coding agent in your project folder",api:"System prompt with {{variables}}",other:"ChatGPT, Gemini and others"};
+const TARGET_GUIDE={
+chat:"Target: Claude on claude.ai. If the deliverable is an app, site, game, tool or document, ask for it as one complete, working artifact with no placeholders or TODOs. Claude there can search the web, so say when it should.",
+code:"Target: Claude Code, an agent working inside the user's project folder. Include these working rules, phrased naturally with their reasons: make the changes rather than only suggesting them; read the relevant files before changing them; keep changes to what the task needs, without extra abstractions or helpers for one-off steps; run the code and its tests before calling it done; tests exist to check correctness, so fix the code rather than editing tests to pass; ask before anything hard to undo (deleting data, force-pushing); remove temporary files at the end. For a new project, give the file structure and how to run it.",
+api:"Target: the Claude API. Write a system prompt, then a user message template that uses {{DOUBLE_BRACE}} variables for the inputs that change per request. Define the output format exactly, as a JSON schema if code will read it.",
+other:"Target: any assistant (ChatGPT, Gemini and others). Keep the XML tags, and make every section understandable on its own."};
+const DEPTHS={lean:["Lean","Tight, 300 to 500 words","Tight and specific, about 300 to 500 words."],detailed:["Detailed","600 to 1000 words","About 600 to 1000 words, every section concrete."],max:["Exhaustive","Every detail spelled out","About 1100 to 1800 words: every feature, edge case, choice and check spelled out. Still no filler."]};
+const IDEAS=[["Snake game with power-ups","make me a game like snake but cooler with powerups idk"],["Lawn care website","website for my lawn mowing business, cheap, looks good on phones"],["Speed up a Python script","fix my python script its slow"],["Explain mortgages","explain how mortgages work like im 15"],["Barista cover letter","write a cover letter for a barista job"]];
+
+let sample=null,ctl=null,askFirst=false,web=true,profile=store.get("sp_profile","");
+const S={raw:"",brief:null,answers:[],picks:[],extras:[],final:"",docs:[],gdocs:[]};
+
+// ---- in-app menus (no native dropdowns)
+let openDD=null;
+function closeDD(){if(!openDD)return;openDD.menu.hidden=true;openDD.btn.setAttribute("aria-expanded","false");openDD.wrap.classList.remove("up");openDD=null}
+document.addEventListener("pointerdown",e=>{if(openDD&&!openDD.wrap.contains(e.target))closeDD()});
+window.addEventListener("resize",closeDD);
+function openMenu(o,items){
+ o.menu.replaceChildren(...items);o.menu.hidden=false;o.btn.setAttribute("aria-expanded","true");openDD=o;
+ o.wrap.classList.remove("up");const r=o.btn.getBoundingClientRect(),mh=o.menu.offsetHeight;if(innerHeight-r.bottom<mh+12&&r.top>mh+12)o.wrap.classList.add("up");
+ const its=items.filter(x=>x.tagName==="BUTTON");
+ o.menu.onkeydown=e=>{const i=its.indexOf(document.activeElement);if(e.key==="ArrowDown"){e.preventDefault();its[(i+1)%its.length].focus()}else if(e.key==="ArrowUp"){e.preventDefault();its[(i-1+its.length)%its.length].focus()}else if(e.key==="Escape"){e.preventDefault();closeDD();o.btn.focus()}else if(e.key==="Tab")closeDD()};
+ (its.find(b=>b.getAttribute("aria-selected")==="true")||its[0])?.focus()}
+function dropdown({options,value,onChange,icon,label,full}){
+ const wrap=h("div",{class:"dd"+(full?" full":"")});
+ const btn=h("button",{type:"button",class:full?"ddb":"pill","aria-haspopup":"listbox","aria-expanded":"false","aria-label":label||""});
+ const menu=h("div",{class:"menu",role:"listbox",hidden:""});wrap.append(btn,menu);
+ const o={wrap,btn,menu,value};
+ const cur=()=>options.find(x=>x.v===o.value)||options[0];
+ const draw=()=>{btn.innerHTML=icon?ic(icon,14):"";btn.append(h("span",{class:"dv"},cur().l));btn.insertAdjacentHTML("beforeend",ic("down",13))};
+ btn.onclick=()=>{if(openDD===o){closeDD();return}closeDD();
+  openMenu(o,options.map(x=>{const sel=x.v===o.value;const b=h("button",{type:"button",role:"option","aria-selected":String(sel)},h("span",{class:"ck",html:sel?ic("check",14):""}),h("span",{},x.l,x.d?h("small",{},x.d):null));b.onclick=()=>{o.value=x.v;draw();closeDD();btn.focus();onChange&&onChange(x.v)};return b}))};
+ btn.onkeydown=e=>{if((e.key==="ArrowDown"||e.key==="ArrowUp")&&openDD!==o){e.preventDefault();btn.click()}};
+ o.set=v=>{o.value=v;draw()};draw();return o}
+
+const st=store.get("sp3_state",null);
+if(st){if(st.raw)$("raw").value=st.raw;askFirst=st.askFirst2===true;web=st.web!==false}
+const dT=dropdown({label:"Where you'll paste it",icon:"mon",value:st&&TARGETS[st.target]?st.target:"chat",options:Object.keys(TARGETS).map(k=>({v:k,l:TARGETS[k],d:TARGET_DESC[k]})),onChange:save});
+const dD=dropdown({label:"How much detail",icon:"sl",value:st&&DEPTHS[st.depth]?st.depth:"detailed",options:Object.keys(DEPTHS).map(k=>({v:k,l:DEPTHS[k][0],d:DEPTHS[k][1]})),onChange:save});
+$("ddT").replaceWith(dT.wrap);$("ddD").replaceWith(dD.wrap);
+const target=()=>dT.value,depth=()=>dD.value;
+
+IDEAS.forEach(([l,t])=>$("ideas").append(h("button",{type:"button",onclick:()=>{$("raw").value=t;$("raw").focus();save()}},l)));
+const tog=(id,get,setv)=>{const b=$(id);const d=()=>b.setAttribute("aria-pressed",String(get()));b.onclick=()=>{setv(!get());d();save()};d()};
+tog("askT",()=>askFirst,v=>askFirst=v);tog("webT",()=>web,v=>web=v);
+function save(){store.set("sp3_state",{raw:$("raw").value,target:target(),depth:depth(),askFirst2:askFirst,web})}
+$("raw").addEventListener("input",save);
+$("raw").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();$("go").click()}});
+
+// ---- modal sheets
+function modal(title,desc,body,actions){
+ const ov=h("div",{class:"ov"});const prev=document.activeElement;
+ const close=()=>{ov.remove();prev&&prev.focus&&prev.focus()};
+ const sh=h("div",{class:"sheet",role:"dialog","aria-modal":"true","aria-label":title},h("h3",{},title),desc?h("p",{},desc):null,body,actions?h("div",{class:"cta"},...actions(close)):null);
+ ov.append(sh);ov.addEventListener("pointerdown",e=>{if(e.target===ov)close()});ov.addEventListener("keydown",e=>{if(e.key==="Escape"){e.stopPropagation();close()}});
+ document.body.append(ov);(sh.querySelector("textarea,input,button")||sh).focus();return close}
+
+// ---- context: attachments, paste, About you
+function drawMe(){const b=$("meBtn");b.innerHTML=ic("user",14);b.append(profile?"About you":"About you");b.setAttribute("aria-pressed",String(!!profile))}
+drawMe();
+function editProfile(){
+ const ta=h("textarea",{rows:"7",placeholder:"e.g. I'm 17 and a beginner coder. I use Windows and VS Code, mostly Python and some Lua for Roblox. I like dark, modern UIs. Keep explanations simple."});ta.value=profile;
+ modal("About you","Added to every prompt you build, so the AI knows your skill level, setup and taste. Saved only on this device.",ta,close=>[
+  h("button",{class:"btn",type:"button",onclick:()=>{profile=ta.value.trim();store.set("sp_profile",profile);drawMe();close();toast(profile?"Profile saved":"Profile cleared")}},"Save"),
+  h("button",{class:"btn sec",type:"button",onclick:close},"Cancel")])}
+$("meBtn").onclick=editProfile;
+function pasteText(){
+ const nm=h("input",{placeholder:"Name, e.g. error log, notes, my essay"});const ta=h("textarea",{rows:"9",placeholder:"Paste anything the AI should see: code, an error, notes, a conversation…"});
+ modal("Paste text","It's attached to your request and bundled into the final prompt.",h("div",{},nm,ta),close=>[
+  h("button",{class:"btn",type:"button",onclick:()=>{if(addDoc(nm.value.trim()||"Pasted text",ta.value))close()}},"Attach"),
+  h("button",{class:"btn sec",type:"button",onclick:close},"Cancel")])}
+const LIMIT=300000;
+function addDoc(name,text){
+ text=String(text||"");if(!text.trim()){toast("Nothing to attach");return false}
+ const total=S.docs.reduce((s,d)=>s+d.text.length,0);
+ if(total+text.length>LIMIT){toast("That's too much context. The limit is about 300k characters");return false}
+ let n=name,i=2;while(S.docs.some(d=>d.name===n))n=name+" ("+(i++)+")";
+ S.docs.push({name:n,text});drawAtts();return true}
+function drawAtts(){
+ const a=$("atts");a.hidden=!S.docs.length;
+ a.replaceChildren(...S.docs.map((d,i)=>h("div",{class:"att",title:d.name},h("span",{html:ic(/\.(py|js|ts|tsx|jsx|lua|luau|java|cs|cpp|c|go|rs|rb|php|html|css|json|sql|sh|ps1)$/i.test(d.name)?"code":"file",14)}),h("b",{},d.name),h("span",{},kch(d.text.length)),h("button",{type:"button","aria-label":"Remove "+d.name,html:ic("x",13),onclick:()=>{S.docs.splice(i,1);drawAtts()}}))))}
+async function addFiles(list){
+ for(const f of list){
+  if(f.size>1e6){toast(f.name+" is too big (1 MB max)");continue}
+  let t;try{t=await f.text()}catch{toast("Couldn't read "+f.name);continue}
+  if(/\u0000/.test(t.slice(0,8000))){toast(f.name+" isn't a text file, so it can't be attached");continue}
+  addDoc(f.name,t)}}
+$("file").addEventListener("change",e=>{addFiles([...e.target.files]);e.target.value=""});
+const comp=$("composer");
+comp.addEventListener("dragover",e=>{if([...e.dataTransfer.types].includes("Files")){e.preventDefault();comp.classList.add("drag")}});
+comp.addEventListener("dragleave",e=>{if(!comp.contains(e.relatedTarget))comp.classList.remove("drag")});
+comp.addEventListener("drop",e=>{e.preventDefault();comp.classList.remove("drag");if(e.dataTransfer.files.length)addFiles([...e.dataTransfer.files])});
+$("raw").addEventListener("paste",e=>{const t=e.clipboardData?.getData("text")||"";if(t.length>1500){e.preventDefault();if(addDoc(`Pasted text (${t.split("\n").length} lines)`,t))toast("Long paste attached as context")}});
+const addO={wrap:$("addDD"),btn:$("addBtn"),menu:$("addMenu")};
+$("addBtn").onclick=()=>{if(openDD===addO){closeDD();return}closeDD();
+ const it=(icon,l,d,run)=>{const b=h("button",{type:"button",role:"menuitem"},h("span",{class:"ck",html:ic(icon,15)}),h("span",{},l,h("small",{},d)));b.onclick=()=>{closeDD();run()};return b};
+ openMenu(addO,[it("clip","Upload files","Code, docs, notes, logs (text files)",()=>$("file").click()),it("txt","Paste text","An error, a chat, anything",pasteText),h("hr"),it("user","About you",profile?"Edit what it knows about you":"Your skill level, setup and taste",editProfile)])};
+
+// ---- quick feedback mode
+const COPY={build:{h:"Turn a rough idea into an expert prompt",l:"Type it the lazy way and press send. Super Prompt researches the best tools, writes the prompt and polishes it, all in one go.",ph:"make me a game like snake but cooler with powerups idk",hint:"Drop files on the box, paste long text, or use + to add context."},
+ fb:{h:"Make your feedback land",l:"For a chat that's already going. It tightens your message so the AI gets it the first time, keeps your meaning and adds nothing you didn't say.",ph:"the dropdown looks like edge and the page scrolls i dont want that, also make the score thing bigger",hint:"Tip: attach a screenshot in the chat itself when it's about how something looks."}};
+let mode=store.get("sp_mode","build")==="fb"?"fb":"build",fbLast="";
+set("mBuild",ic("spark",14)+"Build a prompt");set("mFb",ic("ask",14)+"Quick feedback");set("fbI",ic("check",15));set("fbCopy",ic("copy",14)+"Copy");set("fbGh",ic("warn",15)+"Still a bit vague. Answer these in your message to make it clearer:");
+function setMode(m,anim){mode=m;store.set("sp_mode",m);const fb=m==="fb";
+ $("mBuild").setAttribute("aria-selected",String(!fb));$("mFb").setAttribute("aria-selected",String(fb));
+ const c=COPY[m];$("hTitle").textContent=c.h;$("lead").textContent=c.l;$("raw").placeholder=c.ph;$("lstat").textContent=sample&&!window.claude?"Demo mode: sample answers, not real Claude.":c.hint;$("lstat").style.color="";
+ [dT.wrap,dD.wrap,$("askT"),$("webT"),$("meBtn"),$("addDD"),$("ideas")].forEach(e=>e.hidden=fb);$("atts").hidden=fb||!S.docs.length;
+ $("fbOut").hidden=!fb||!fbLast;$("go").setAttribute("aria-label",fb?"Tighten my feedback":"Build my prompt");
+ if(anim&&!calm.matches){const a=$("app");a.classList.remove("fbm");void a.offsetWidth;a.classList.add("fbm")}}
+$("mBuild").onclick=()=>setMode("build",true);$("mFb").onclick=()=>setMode("fb",true);
+$("mBuild").parentElement.addEventListener("keydown",e=>{if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();const n=mode==="fb"?"build":"fb";setMode(n,true);$(n==="fb"?"mFb":"mBuild").focus()}});
+function fbPrompt(raw){return `You tighten feedback that a person is about to send to an AI they are already working with. That AI already has the whole conversation and their files, so add no background, no role, no XML and no prompt structure.
+
+Rewrite their message so it is clear and easy to act on:
+- Keep their meaning, every request they made, and their tone. Casual is fine. Fix spelling and grammar.
+- Add nothing they didn't ask for: no new features, preferences, ideas or assumptions.
+- If they raise several things, put each on its own short line, saying what is wrong, where (if they said), and what they want instead (if they said).
+- Keep it short: about as long as theirs, never more than twice as long.
+- If a point is too vague to act on (which screen? what should it look like?), don't guess. Keep it as they said it and list a short question about it under the gaps line.
+
+Their message:
+"""
+${raw}
+"""
+
+Reply in exactly this format, nothing before or after:
+<the rewritten message>
+---GAPS---
+- one short question per point that is still vague, or the single word none`}
+async function feedback(){
+ const raw=$("raw").value.trim();
+ if(!raw){$("lstat").textContent="Type your feedback first.";$("lstat").style.color="#f87171";$("raw").focus();return}
+ if(!sample){$("lstat").textContent=window.claude?"Claude isn't available in this view.":"Open this in the Claude app to use it.";$("lstat").style.color="#f87171";return}
+ if(NATIVE&&!await T.core.invoke("key_status").catch(()=>false)){openSettings(true);return}
+ ctl=new AbortController();$("go").disabled=true;comp.classList.add("busy");$("fbCopy").disabled=true;
+ $("fbOut").hidden=false;$("fbGaps").hidden=true;$("fbWc").textContent="";$("fbOrig").textContent="";
+ const T=$("fbText");T.textContent="";T.classList.add("live");if(!calm.matches){$("fbOut").classList.remove("rise");void $("fbOut").offsetWidth;$("fbOut").classList.add("rise")}
+ try{
+  const ty=typer(t=>{T.textContent=t.split("---GAPS---")[0].trim()});let out;
+  try{out=await ask(fbPrompt(raw),{tier:"default",onText:ty});await ty.flush(out)}finally{ty.stop()}
+  const [msg,g=""]=out.split("---GAPS---");fbLast=msg.trim()||raw;T.textContent=fbLast;
+  const gaps=g.split("\n").map(x=>x.replace(/^\s*[-*•]\s*/,"").trim()).filter(x=>x&&!/^none\.?$/i.test(x));
+  $("fbGl").replaceChildren(...gaps.map(x=>h("li",{},x)));$("fbGaps").hidden=!gaps.length;
+  $("fbOrig").replaceChildren(h("b",{},"Yours: "),raw);$("fbWc").textContent=`${words(raw)} → ${words(fbLast)} words`;$("fbCopy").disabled=false;
+ }catch(e){T.textContent=e&&e.code==="rate_limited"?"Too many requests right now. Wait a minute, then try again.":ctl.signal.aborted?"Stopped.":"Something went wrong: "+((e&&e.message)||e)}
+ finally{T.classList.remove("live");$("go").disabled=false;comp.classList.remove("busy")}}
+$("fbCopy").onclick=async()=>{try{await navigator.clipboard.writeText(fbLast);toast("Copied. Paste it into your chat")}catch{const r=document.createRange();r.selectNodeContents($("fbText"));const sl=getSelection();sl.removeAllRanges();sl.addRange(r);toast("Copy was blocked. The text is selected: press Ctrl+C")}};
+
+// ---- views
+const scrollTop=()=>{$("scroll").scrollTop=0};
+const calm=matchMedia("(prefers-reduced-motion: reduce)");
+function view(w){closeDD();const go=()=>{$("landing").hidden=w;$("work").hidden=!w;$("newBtn").hidden=!w;$("histBtn").hidden=w||!hist.length;$("app").classList.toggle("inwork",w);scrollTop()};
+ if(document.startViewTransition&&!calm.matches&&$("work").hidden!==!w){try{document.startViewTransition(go)}catch{go()}}else go()}
+function rise(root){if(calm.matches)return;[...root.querySelectorAll(".card")].forEach((c,i)=>{c.classList.remove("rise");c.style.setProperty("--i",i);void c.offsetWidth;c.classList.add("rise")})}
+$("home").onclick=$("newBtn").onclick=()=>{if(ctl)ctl.abort();view(false);$("raw").focus()};
+const STN=[["Understand","Reads your request and files"],["Your call","Answer and adjust"],["Write","Drafts the prompt"],["Review","Critiques and rewrites"]];
+function steps(i){$("steps").replaceChildren(...STN.map(([a,b],k)=>{const li=h("li",{class:(k<i?"done":k===i?"on":"")+(k===i-1?" just":"")});const icn=h("div",{class:"ic"});if(k<i)icn.innerHTML=ic("check",14);else icn.textContent=String(k+1);li.append(icn,h("div",{},h("b",{},a),h("span",{},b),h("div",{class:"bar",html:"<i></i>"})));return li}))}
+function status(t,err,spin){const s=$("status");s.className="stat"+(err?" err":"");s.innerHTML=spin?'<span class="spin"></span>':"";s.append(t||"");if(err&&!$("landing").hidden){$("lstat").textContent=t;$("lstat").style.color="#f87171"}}
+function busy(on){$("go").disabled=on;$("write").disabled=on;comp.classList.toggle("busy",on);["copy","edit","doRefine","test","copy2"].forEach(id=>$(id).disabled=on||!S.final);$("dock").hidden=!S.final}
+function reqCard(){$("reqT").textContent=S.raw;const d=$("reqD");d.hidden=!S.gdocs.length;d.innerHTML=ic("clip",13);d.append(S.gdocs.length+" attached · "+S.gdocs.map(x=>x.name).join(", "))}
+
+// ---- Claude calls
+const clean=t=>String(t).trim().replace(/^```[a-z]*\s*/i,"").replace(/```\s*$/,"").trim();
+async function ask(input,{tier="complex",onText,web:w}={}){const r=await sample(input,{signal:ctl.signal,cache:false,modelTier:tier,onText:onText?({text})=>onText(text):undefined,...(w?{web:true}:{})});return clean(r.text)}
+// Reveals streamed text a few letters per frame, so it reads like typing instead of jumping in chunks.
+function typer(fn){let target="",shown=0,raf=0,done=false,fast=false;
+ const tick=()=>{raf=0;if(done)return;const back=target.length-shown;if(back<=0)return;shown+=calm.matches?back:Math.max(1,Math.ceil(back/(fast?4:16)));fn(target.slice(0,shown));raf=requestAnimationFrame(tick)};
+ const f=t=>{if(done)return;target=t;if(!raf)raf=requestAnimationFrame(tick)};
+ f.flush=t=>new Promise(res=>{if(t!=null)target=t;fast=true;const stop=setTimeout(()=>{done=true;res()},1500);const chk=()=>{if(done||shown>=target.length){done=true;clearTimeout(stop);res()}else requestAnimationFrame(chk)};if(!raf&&!done)raf=requestAnimationFrame(tick);chk()});
+ f.stop=()=>{done=true;cancelAnimationFrame(raf)};return f}
+async function askJSON(input,opts){const t=await ask(input,opts);const a=t.indexOf("{"),b=t.lastIndexOf("}");if(a<0||b<a)throw new Error("Claude's answer came back in the wrong shape. Try again.");return JSON.parse(t.slice(a,b+1))}
+
+const docsXML=(docs,lim)=>docs.length?`<documents>\n${docs.map((d,i)=>`<document index="${i+1}">\n<source>${d.name}</source>\n<document_content>\n${lim&&d.text.length>lim?d.text.slice(0,lim)+"\n[...cut here for length]":d.text}\n</document_content>\n</document>`).join("\n")}\n</documents>`:"";
+const aboutXML=()=>profile?`<about_the_person>\n${profile}\n</about_the_person>`:"";
+const full=()=>(S.gdocs.length&&S.final?docsXML(S.gdocs,0)+"\n\n":"")+S.final;
+
+function planPrompt(raw,fresh){return `${NATIVE&&web?"You have a web search tool. Before you choose tools and methods, search for what is current and best for this goal right now (latest stable versions, what practitioners recommend today) and base your choices on what you find. When you are done searching, reply with only the JSON.\n\n":""}${S.gdocs.length?`The person attached these documents:\n${docsXML(S.gdocs,20000)}\n\n`:""}${profile?`What the person has told you about themselves:\n${aboutXML()}\n\n`:""}You are planning a prompt for another AI. A person typed this rough request:
+"""
+${raw}
+"""
+They will paste the finished prompt into: ${TARGETS[target()]}. Today is ${new Date().toDateString()}.${S.gdocs.length||profile?"\nUse the attached documents and what they've said about themselves: build on their actual code, text or situation, match tools to their setup, and never ask a question those already answer.":""}
+
+Think the way the best practitioner in this field would. Work out what they really want, what they forgot to say, and the specific tools, methods and structures an expert would choose today.${fresh?" Take a fresh angle this time: consider strong options other than the most obvious ones.":""}
+
+Return ONLY a JSON object (no prose, no code fences) with exactly these keys:
+{
+"title": "short name for the project, 2 to 5 words",
+"goal": "what they really want and what would make them say wow, 1 to 2 sentences",
+"audience": "who it's for and the asker's likely skill level, 1 sentence",
+"questions": [ 2 to 4 items: {"q": "a question only they can answer that would materially change the result", "options": ["2 to 4 short answers"], "default": index of the best default } ] (never ask what you can decide well yourself),
+"tools": [ 3 to 7 items: {"area": "what it covers, e.g. Rendering, Storage, Tone, Structure, Research method", "pick": "the specific best current option, real names, a version only if you are sure", "why": "one line on why it beats the obvious alternative", "alternatives": [ 1 to 3 items: {"name": "...", "why": "when you'd choose it instead"} ] } ] (for non-technical tasks these are methods, frameworks, structures or sources),
+"extras": [ 4 to 7 items: {"name": "2 to 5 words", "detail": "one line", "on": true if worth including by default } ] (touches that lift the result from generic to impressive without bloating scope),
+"pitfalls": [ 3 to 6 specific ways an AI would get THIS task wrong ],
+"done": [ 4 to 7 concrete, checkable criteria for a great result ]
+}
+Be specific and opinionated. Leave out anything that would apply to any task.`}
+
+function plan(){
+ const b=S.brief;
+ const ans=b.questions.map((q,i)=>`- ${q.q} → ${S.answers[i]||q.options[q.default]||q.options[0]}`).join("\n");
+ const tools=b.tools.map((t,i)=>{const p=S.picks[i]??0;const c=p===0?{name:t.pick,why:t.why}:t.alternatives[p-1];return `- ${t.area}: ${c.name} (${c.why})`}).join("\n");
+ const ex=b.extras.filter((e,i)=>S.extras[i]).map(e=>`- ${e.name}: ${e.detail}`).join("\n")||"- none";
+ return `Project: ${b.title}
+Goal: ${$("bGoal").value.trim()||b.goal}
+Audience: ${$("bAud").value.trim()||b.audience}
+Their answers:
+${ans||"- (none)"}
+Tools and approach chosen:
+${tools}
+Extras to include:
+${ex}
+Pitfalls to guard against:
+${b.pitfalls.map(p=>"- "+p).join("\n")}
+Definition of done:
+${b.done.map(p=>"- "+p).join("\n")}`}
+
+const GUIDE=`Follow Anthropic's current prompting guidance:
+- Be explicit. Current models do what is asked, so ask directly for the full ambition (for example "Go beyond the basics to create a fully-featured, polished result") and name the specific extras.
+- Give context and the reason behind each instruction; the model generalises from reasons.
+- Say what to do rather than what not to do. No ALL-CAPS, no "CRITICAL" or "MUST" shouting, no "world-renowned expert" framing: one concrete sentence of role is enough.
+- Separate the parts with XML tags, and match the prompt's own style to the output you want.
+- Include a short example only where an exact format matters.
+- Detail means specifics: names, numbers, behaviours, formats. Every sentence earns its place; no padding.`;
+const docNote=()=>S.gdocs.length?`\nThe person's attached documents will be sent directly above your prompt, inside <documents> tags with <source> names. Refer to them by name (for example "the attached ${S.gdocs[0].name}") and point to the specific parts that matter, but never copy their content into the prompt.\n`:"";
+
+function writePrompt(){return `${S.gdocs.length?`Attached documents:\n${docsXML(S.gdocs,30000)}\n\n`:""}You write prompts for frontier AI models. ${GUIDE}
+
+Write the final prompt the person will paste into ${TARGETS[target()]}.
+${TARGET_GUIDE[target()]}${docNote()}${profile?`\nAbout the person (fold the facts that matter for this task into <context>):\n${profile}\n`:""}
+Length: ${DEPTHS[depth()][2]}
+
+Their rough request:
+"""
+${S.raw}
+"""
+
+The plan agreed with them:
+${plan()}
+
+Use these tags in this order, leaving out any that would add nothing for this task:
+<role> one or two sentences
+<goal> the end result and what excellent looks like
+<context> audience, purpose, the person's situation, and why the key choices matter
+<requirements> numbered, specific and testable, including the extras
+<approach> the chosen tools and methods, each with its reason${web?`. Add: before starting, if you can search the web, confirm these are still the best current options and check the latest stable versions; if something clearly better exists, use it and say why.`:""}
+<constraints> phrased as what to do, each with its reason, covering the pitfalls
+<output_format> exactly what to deliver and how it is laid out
+<verification> checks to run on the work before finishing, from the definition of done
+<if_unclear> proceed with sensible defaults; ask a question only if a missing detail would change the result substantially
+
+Write to the AI in second person. Output only the prompt: no preamble, no notes, no code fences, and no <documents> block.`}
+
+function reviewPrompt(draft){return `You are a demanding reviewer of AI prompts. ${GUIDE}
+
+Below is a draft prompt for ${TARGETS[target()]}, written from a person's rough request.${S.gdocs.length?` It will be sent with these attached documents above it: ${S.gdocs.map(d=>d.name).join(", ")}. References to them are correct; keep them.`:""} Check it silently against this rubric, then output an improved final version:
+- Would a top expert in this field find anything vague, generic or missing? Replace soft words ("good", "modern", "nice", "clean") with specifics.
+- Is every requirement testable, and does the verification section actually check them?
+- Does it explicitly ask for ambitious, complete, polished work?
+- Does every constraint carry its reason, phrased positively?
+- Is anything padded, repeated or shouty? Cut it.
+- Does it stay true to what they asked for, without scope creep?
+- Length: ${DEPTHS[depth()][2]}
+
+Rough request:
+"""
+${S.raw}
+"""
+
+Draft:
+"""
+${draft}
+"""
+
+Output only the final prompt with the same XML structure. No notes about changes, no preamble, no code fences, no <documents> block.`}
+
+function scorePrompt(){return `Score two prompts for the same task, as an expert prompt engineer, from 0 to 10 on: clarity, specificity, context, ambition, testability, structure. Be strict and honest; a one-line lazy request normally scores 1 to 3.${S.gdocs.length?` Both are sent with the same attached documents (${S.gdocs.map(d=>d.name).join(", ")}), so don't score the attachments themselves.`:""}
+
+Prompt A:
+"""
+${S.raw}
+"""
+
+Prompt B:
+"""
+${S.final}
+"""
+
+Return ONLY JSON: {"a":{"clarity":n,"specificity":n,"context":n,"ambition":n,"testability":n,"structure":n},"b":{same keys},"verdict":"one sentence on the biggest remaining weakness of B, or what it does best if none"}`}
+
+// ---- plan board
+function renderBrief(){
+ const b=S.brief;
+ $("bTitle").textContent=b.title||"The plan";
+ $("bGoal").value=b.goal||"";$("bAud").value=b.audience||"";
+ const qs=$("qs");qs.innerHTML="";
+ S.answers=b.questions.map(q=>q.options[q.default]??q.options[0]);
+ b.questions.forEach((q,i)=>{
+  const opts=h("div",{class:"opts"});
+  const other=h("input",{placeholder:"Something else…","aria-label":"Other answer"});
+  const draw=()=>opts.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x.textContent===S.answers[i])));
+  q.options.forEach(o=>opts.append(h("button",{type:"button",onclick:()=>{S.answers[i]=o;other.value="";draw()}},o)));
+  other.addEventListener("input",()=>{S.answers[i]=other.value.trim()||q.options[q.default];draw()});
+  opts.append(other);qs.append(h("div",{class:"qq"},h("p",{},q.q),opts));draw()});
+ $("qCard").hidden=!b.questions.length;
+ const tl=$("tools");tl.innerHTML="";S.picks=b.tools.map(()=>0);
+ b.tools.forEach((t,i)=>{
+  const why=h("p",{},t.why);
+  const dd=dropdown({full:true,label:t.area,value:"0",options:[{v:"0",l:t.pick,d:"Recommended"},...t.alternatives.map((a,k)=>({v:String(k+1),l:a.name,d:a.why}))],onChange:v=>{const k=+v;S.picks[i]=k;why.textContent=k===0?t.why:t.alternatives[k-1].why}});
+  tl.append(h("div",{class:"tool"},h("div",{class:"a"},t.area),dd.wrap,why))});
+ const ex=$("extras");ex.innerHTML="";S.extras=b.extras.map(e=>e.on!==false);
+ b.extras.forEach((e,i)=>{const btn=h("button",{type:"button",class:"sw",role:"switch","aria-checked":String(S.extras[i]),onclick:()=>{S.extras[i]=!S.extras[i];btn.setAttribute("aria-checked",String(S.extras[i]))}},h("span",{class:"k"}),h("div",{},h("b",{},e.name),h("span",{},e.detail)));ex.append(btn)});
+ const li=(n,t)=>{const l=h("li",{html:ic(n,15)});l.append(h("span",{},t));return l};
+ $("pits").replaceChildren(...b.pitfalls.map(p=>li("warn",p)));
+ $("done").replaceChildren(...b.done.map(p=>li("ok",p)));
+ $("briefSkel").hidden=true;$("briefBody").hidden=false;$("writeRow").hidden=false;rise($("briefBody"));
+}
+function normalize(b){
+ const arr=x=>Array.isArray(x)?x:[];
+ b.questions=arr(b.questions).filter(q=>q&&q.q&&arr(q.options).length).map(q=>({q:String(q.q),options:q.options.map(String),default:Number.isInteger(q.default)&&q.default<q.options.length?q.default:0}));
+ b.tools=arr(b.tools).filter(t=>t&&t.pick).map(t=>({area:String(t.area||"Approach"),pick:String(t.pick),why:String(t.why||""),alternatives:arr(t.alternatives).filter(a=>a&&a.name).map(a=>({name:String(a.name),why:String(a.why||"")}))}));
+ b.extras=arr(b.extras).filter(e=>e&&e.name).map(e=>({name:String(e.name),detail:String(e.detail||""),on:e.on!==false}));
+ b.pitfalls=arr(b.pitfalls).map(String);b.done=arr(b.done).map(String);
+ b.title=String(b.title||"Your project");b.goal=String(b.goal||"");b.audience=String(b.audience||"");
+ return b}
+
+// ---- prompt display
+function renderPrompt(t,live){
+ const P=$("prompt");
+ if(live){let d=P.firstElementChild;if(!d||!d.classList.contains("live")||P.children.length>1){P.innerHTML="";d=h("div",{class:"live"});P.append(d)}d.textContent=t||"";return}
+ P.innerHTML="";
+ if(S.gdocs.length){const n=S.gdocs.reduce((s,d)=>s+d.text.length,0);P.append(h("div",{class:"docs"},h("b",{},"<documents>"),`${S.gdocs.length} attached · ${kch(n)} · bundled in when you copy`,h("ul",{},...S.gdocs.map(d=>h("li",{},d.name)))))}
+ const re=/<([a-z_]+)>([\s\S]*?)<\/\1>/g;let m,last=0,any=false;
+ const loose=s=>{s=s.trim();if(s)P.append(h("div",{class:"s"},h("div",{class:"x p"},s)))};
+ while((m=re.exec(t))){any=true;loose(t.slice(last,m.index));P.append(h("div",{class:"s"},h("div",{class:"t"},"<"+m[1]+">"),h("div",{class:"x"},m[2].trim()),h("div",{class:"t c"},"</"+m[1]+">")));last=re.lastIndex}
+ if(!any)P.append(h("div",{class:"x p"},t));else loose(t.slice(last));
+ $("wc").textContent=words(t)+" words";
+}
+const follow=()=>{const s=$("scroll");if(s.scrollHeight-s.scrollTop-s.clientHeight<160)s.scrollTop=s.scrollHeight};
+
+// ---- flow
+async function start(fresh){
+ const raw=$("raw").value.trim();
+ if(!raw){$("lstat").textContent="Type something first.";$("lstat").style.color="#f87171";$("raw").focus();return}
+ if(!sample){$("lstat").textContent=window.claude?"Claude isn't available in this view.":"Open this in the Claude app to use it.";$("lstat").style.color="#f87171";return}
+ if(NATIVE&&!await T.core.invoke("key_status").catch(()=>false)){openSettings(true);return}
+ $("lstat").textContent="Drop files on the box, paste long text, or use + to add context.";$("lstat").style.color="";
+ S.raw=raw;S.final="";S.gdocs=S.docs.map(d=>({...d}));ctl=new AbortController();busy(true);
+ if(!calm.matches&&!$("landing").hidden){const c=$("composer");c.classList.add("sent");await new Promise(r=>setTimeout(r,190));c.classList.remove("sent")}
+ view(true);reqCard();
+ $("briefSec").hidden=false;$("briefSkel").hidden=false;$("briefBody").hidden=true;$("writeRow").hidden=true;$("bTitle").textContent="Planning…";
+ $("outSec").hidden=true;$("testSec").hidden=true;
+ steps(0);status(S.gdocs.length?`Reading your request and ${S.gdocs.length} attachment${S.gdocs.length>1?"s":""}…`:"Reading your request and choosing the best approach…",false,true);
+ try{
+  S.brief=normalize(await askJSON(planPrompt(raw,fresh),{web:NATIVE&&web,onText:t=>status(`Planning · ${words(t)} words of notes`,false,true)}));
+  renderBrief();
+  if(!askFirst){await write()}
+  else{steps(1);status("Your turn: check the plan.")}
+ }catch(e){fail(e)}finally{busy(false)}
+}
+async function write(){
+ if(!ctl||ctl.signal.aborted)ctl=new AbortController();
+ busy(true);$("outSec").hidden=false;$("testSec").hidden=true;$("scoreCard").hidden=true;$("scoreSkel").hidden=true;
+ steps(2);status("Writing the draft…",false,true);$("outSub").textContent="Drafting…";$("wc").textContent="";
+ renderPrompt("",true);rise($("outSec"));$("outSec").scrollIntoView({behavior:"smooth",block:"start"});
+ const ty=typer(t=>{renderPrompt(t,true);follow()});
+ let draft;try{draft=await ask(writePrompt(),{onText:ty});await ty.flush(draft)}finally{ty.stop()}
+ steps(3);status("Polishing: checking the draft and fixing weak spots…",false,true);$("outSub").textContent="Polishing…";
+ S.final=await ask(reviewPrompt(draft));
+ renderPrompt(S.final);const P=$("prompt");P.classList.remove("swap");void P.offsetWidth;P.classList.add("swap");steps(4);status("Done.");$("outSub").textContent=`For ${TARGETS[target()]}. Ready to paste${S.gdocs.length?", with your attachments bundled in":""}.`;
+ $("outSec").scrollIntoView({block:"start"});
+ saveHist();busy(false);notifyDone();score();
+}
+async function score(){
+ $("scoreSkel").hidden=false;$("scoreCard").hidden=true;
+ try{const r=await askJSON(scorePrompt(),{tier:"quick"});const dims=["clarity","specificity","context","ambition","testability","structure"];
+  const v=(o,d)=>Math.max(0,Math.min(10,+o?.[d]||0));const avg=o=>dims.reduce((s,d)=>s+v(o,d),0)/dims.length;
+  const A=avg(r.a),B=avg(r.b);
+  countUp($("scoreN"),B);$("scoreT").textContent=B>=8?"Expert level":B>=6?"Solid":"Needs work";$("scoreW").textContent=`Up from ${A.toFixed(1)} for your rough prompt`;
+  $("dims").replaceChildren(...dims.map(d=>{const tk=h("div",{class:"tk"},h("i"),h("i"),h("i"));tk.children[1].style.width=v(r.a,d)*10+"%";tk.children[2].style.width=v(r.b,d)*10+"%";return h("div",{class:"r"},h("span",{},d[0].toUpperCase()+d.slice(1)),tk,h("span",{class:"n"},String(v(r.b,d))))}));
+  $("verdict").textContent=r.verdict?String(r.verdict):"";$("verdict").hidden=!r.verdict;
+  $("scoreSkel").hidden=true;$("scoreCard").hidden=false;rise($("scoreCard").parentElement);
+  const ring=$("ring");ring.style.strokeDashoffset="263.9";requestAnimationFrame(()=>requestAnimationFrame(()=>ring.style.strokeDashoffset=String(263.9*(1-B/10))));
+ }catch(e){$("scoreSkel").hidden=true}
+}
+function countUp(el,to){if(calm.matches){el.textContent=to.toFixed(1);return}const t0=performance.now(),d=900;const f=t=>{const k=Math.min(1,(t-t0)/d),e=1-Math.pow(1-k,3);el.textContent=(to*e).toFixed(1);if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+function fail(e){
+ if(ctl&&ctl.signal.aborted)status("Stopped.");
+ else if(e&&e.code==="not_granted")status("Claude access wasn't allowed for this app.",true);
+ else if(e&&e.code==="rate_limited")status("Too many requests right now. Wait a minute, then try again.",true);
+ else status("Something went wrong: "+((e&&e.message)||e),true);
+ if(S.final)renderPrompt(S.final);
+}
+
+$("go").onclick=()=>mode==="fb"?feedback():start(false);
+$("write").onclick=async()=>{ctl=new AbortController();try{await write()}catch(e){fail(e)}finally{busy(false)}};
+async function doCopy(){try{await navigator.clipboard.writeText(full());toast(S.gdocs.length?`Copied with ${S.gdocs.length} attachment${S.gdocs.length>1?"s":""}. Paste it into ${TARGETS[target()]}`:"Copied. Paste it into "+TARGETS[target()])}catch{status("Copy was blocked. Click Edit, select all with Ctrl+A, then Ctrl+C.",true)}}
+$("copy").onclick=$("copy2").onclick=doCopy;
+let editing=false;
+$("edit").onclick=()=>{if(!editing){$("prompt").replaceChildren(h("textarea",{id:"editor","aria-label":"Edit prompt"}));$("editor").value=S.final;$("editor").focus();$("edit").innerHTML=ic("check",14)+"Save";editing=true}else{S.final=$("editor").value.trim();renderPrompt(S.final);$("edit").innerHTML=ic("pen",14)+"Edit";editing=false;saveHist();toast("Saved")}};
+async function refine(){const ch=$("refine").value.trim();if(!ch||!S.final){$("refine").focus();return}
+ ctl=new AbortController();busy(true);status("Applying your change…",false,true);const prev=S.final;$("refine").value="";
+ $("outSec").scrollIntoView({behavior:"smooth",block:"start"});
+ try{S.final=await ask(`You edit AI prompts. ${GUIDE}\n${docNote()}\nHere is a prompt for ${TARGETS[target()]}:\n"""\n${prev}\n"""\n\nApply this change from the person: ${ch}\n\nUpdate every section the change affects (requirements, approach, constraints, verification). If the change means a different tool or method is now best, switch and give the reason. Keep the XML structure. Output only the full revised prompt, no preamble, no code fences, no <documents> block.`,{onText:t=>renderPrompt(t,true)});
+  renderPrompt(S.final);status("Updated.");toast("Change applied");saveHist();busy(false);score()}
+ catch(e){S.final=prev;$("refine").value=ch;fail(e)}finally{busy(false)}}
+$("doRefine").onclick=refine;
+$("refine").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();refine()}});
+$("test").onclick=async()=>{
+ if(!S.final)return;ctl=new AbortController();busy(true);$("testSec").hidden=false;$("judge").hidden=true;
+ $("tA").classList.remove("win");$("tB").classList.remove("win");$("tAr").textContent="";$("tBr").textContent="";
+ rise($("testSec"));$("testSec").scrollIntoView({behavior:"smooth",block:"start"});status("Running both prompts…",false,true);
+ const pre=S.gdocs.length?docsXML(S.gdocs,0)+"\n\n":"";
+ const run=(p,r,n)=>{const ty=typer(t=>{$(r).textContent=t;$(n).textContent=words(t)+" words"});return ask(p,{tier:"default",onText:ty}).then(async t=>{await ty.flush(t);ty.stop();$(r).textContent=t;$(n).textContent=words(t)+" words";return t},e=>{ty.stop();throw e})};
+ try{const [a,b]=await Promise.all([run(pre+S.raw,"tAr","tAn"),run(full(),"tBr","tBn")]);
+  status("Judging…",false,true);
+  const j=await askJSON(`Two AI responses to the same goal. The goal, in the person's own words: "${S.raw}"\n\nResponse A:\n"""\n${a.slice(0,12000)}\n"""\n\nResponse B:\n"""\n${b.slice(0,12000)}\n"""\n\nWhich better serves what the person actually wanted? Return ONLY JSON: {"winner":"A" or "B" or "tie","reason":"one or two sentences, specific"}`,{tier:"quick"});
+  if(j.winner==="A")$("tA").classList.add("win");if(j.winner==="B")$("tB").classList.add("win");
+  const jd=$("judge");jd.innerHTML=ic("gauge",16);jd.append(h("span",{},(j.winner==="tie"?"Judge: a tie. ":"Judge picks the "+(j.winner==="B"?"super prompt. ":"rough prompt. "))+String(j.reason||"")));jd.hidden=false;status("Test drive done.")}
+ catch(e){fail(e)}finally{busy(false)}};
+
+// ---- history
+let hist=store.get("sp3_hist",[]);
+function saveHist(){
+ const docs=S.gdocs.reduce((s,d)=>s+d.text.length,0)<120000?S.gdocs:[];
+ hist=[{raw:S.raw,title:S.brief?.title||S.raw.slice(0,40),out:S.final,docs,target:target(),t:Date.now()},...hist.filter(x=>x.raw!==S.raw)].slice(0,10);
+ while(!store.set("sp3_hist",hist)&&hist.length>1)hist.pop();
+ $("histBtn").hidden=!$("work").hidden?true:!hist.length}
+const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?"now":m<60?m+"m":m<1440?Math.round(m/60)+"h":Math.round(m/1440)+"d"};
+function openHist(x){S.raw=x.raw;S.final=x.out;S.gdocs=x.docs||[];S.brief=null;if(TARGETS[x.target])dT.set(x.target);view(true);reqCard();steps(4);status("Opened from history.");$("briefSec").hidden=true;$("testSec").hidden=true;$("outSec").hidden=false;$("scoreCard").hidden=true;$("scoreSkel").hidden=true;$("outSub").textContent="From your history.";renderPrompt(x.out);busy(false)}
+$("histBtn").onclick=()=>{modal("History","Your recent prompts, saved on this device.",h("div",{class:"hl"},...hist.map(x=>h("button",{type:"button",onclick:()=>{document.querySelector(".ov")?.remove();openHist(x)}},h("div",{},h("b",{},String(x.title)),h("span",{},String(x.raw))),h("em",{},x.t?ago(x.t):"")))),close=>[h("button",{class:"btn sec",type:"button",onclick:close},"Close")])};
+$("histBtn").hidden=!hist.length;
+
+// ---- native Windows app (Tauri): Rust side owns the key, Claude calls, tray and updates
+function nativeSample(input,{signal,modelTier="default",onText,web:w}={}){
+ const id=Math.random().toString(36).slice(2),ch=new T.core.Channel();
+ ch.onmessage=m=>{if(m.text!=null&&onText)onText({text:m.text});else if(typeof m.search==="string"&&!$("work").hidden)status("Searching the web: "+m.search,false,true)};
+ const ab=()=>T.core.invoke("abort",{id}).catch(()=>{});signal&&signal.addEventListener("abort",ab,{once:true});
+ return T.core.invoke("sample",{id,input,tier:modelTier,web:!!w,onEvent:ch}).catch(e=>{const er=new Error(e&&e.message||String(e));er.code=e&&e.code;if(er.code==="no_key"||er.code==="bad_key")setTimeout(()=>openSettings(true),50);throw er}).finally(()=>signal&&signal.removeEventListener("abort",ab))}
+const MODELS=[["claude-opus-5-5","Claude Opus 5.5","Best results. About $4 / $20 per million tokens in / out"],["claude-sonnet-5-5","Claude Sonnet 5.5","Faster and about half the price"],["claude-haiku-5-5","Claude Haiku 5.5","Fastest and cheapest, a bit less thorough"]];
+async function openSettings(needKey){
+ if(document.querySelector(".ov .set"))return;
+ const inv=(c,a)=>T.core.invoke(c,a);
+ let cfg=await inv("settings_get").catch(()=>({})),has=await inv("key_status").catch(()=>false);const ver=await inv("app_version").catch(()=>"");
+ const msg=h("p",{class:"msg"}),inp=h("input",{type:"password",placeholder:"sk-ant-…",autocomplete:"off",spellcheck:"false","aria-label":"Claude API key"});
+ const saveB=h("button",{class:"btn",type:"button"},"Save key"),rmB=h("button",{class:"btn sec",type:"button"},"Remove");
+ const keyState=()=>{msg.className="msg"+(has?" ok":"");msg.textContent=has?"Key saved in Windows Credential Manager. You're ready to go.":"No key yet. You need one to build prompts.";rmB.hidden=!has};
+ saveB.onclick=async()=>{const k=inp.value.trim();if(!k){inp.focus();return}saveB.disabled=true;saveB.textContent="Checking…";
+  try{await inv("key_set",{key:k});has=true;inp.value="";keyState();toast("Key saved");refreshHint()}catch(e){msg.className="msg bad";msg.textContent=e&&e.message||String(e)}finally{saveB.disabled=false;saveB.textContent="Save key"}};
+ inp.addEventListener("keydown",e=>{if(e.key==="Enter")saveB.click()});
+ rmB.onclick=async()=>{await inv("key_clear");has=false;keyState();refreshHint()};
+ const push=async()=>{cfg=await inv("settings_set",{settings:cfg}).catch(()=>cfg);draw()};
+ const sw=(k,t,sub)=>{const b=h("button",{class:"sw",type:"button",role:"switch"},h("span",{},t,h("small",{},sub)),h("i"));b.onclick=()=>{cfg[k]=!cfg[k];push()};b.dataset.k=k;return b};
+ const sws=[sw("shortcut","Quick-open shortcut","Ctrl+Shift+Space shows or hides Super Prompt from anywhere"),sw("close_to_tray","Keep running in the tray","Closing the window hides it next to the clock"),sw("autostart","Start with Windows","Opens quietly in the tray when you sign in")];
+ const mb=MODELS.map(([v,l,d])=>{const b=h("button",{type:"button"},h("span",{},l),h("small",{},d));b.onclick=()=>{cfg.model=v;push()};b.dataset.v=v;return b});
+ const draw=()=>{sws.forEach(b=>b.setAttribute("aria-checked",String(!!cfg[b.dataset.k])));mb.forEach(b=>b.setAttribute("aria-pressed",String(cfg.model===b.dataset.v)))};
+ const upMsg=h("p",{class:"msg"},`Version ${ver}. Updates install automatically when you say so.`),upB=h("button",{class:"btn sec",type:"button"},"Check for updates");
+ upB.onclick=async()=>{upB.disabled=true;upMsg.className="msg";upMsg.textContent="Checking…";
+  try{const v=await inv("check_update");if(v){upMsg.className="msg ok";upMsg.textContent=`Version ${v} is ready.`;upB.textContent="Install and restart";upB.disabled=false;upB.onclick=()=>{upB.disabled=true;upMsg.textContent="Downloading…";inv("install_update").catch(e=>{upMsg.className="msg bad";upMsg.textContent="Update failed: "+e})};return}upMsg.className="msg ok";upMsg.textContent=`You're on the latest version (${ver}).`}
+  catch(e){upMsg.className="msg bad";upMsg.textContent="Couldn't check for updates right now."}upB.disabled=false};
+ const body=h("div",{class:"set"},
+  h("section",{},h("h4",{},"Claude API key"),h("div",{class:"row"},inp,saveB,rmB),msg,h("p",{class:"msg"},"Get one at ",h("button",{class:"lnk",type:"button",onclick:()=>inv("open_keys_page")},"console.anthropic.com"),". You pay Anthropic per use; most prompts cost a few cents.")),
+  h("section",{},h("h4",{},"Model"),h("div",{class:"models"},...mb)),
+  h("section",{},h("h4",{},"App"),...sws),
+  h("section",{},h("h4",{},"Updates"),upMsg,h("div",{class:"row"},upB)));
+ keyState();draw();
+ modal("Settings",null,body,close=>[h("button",{class:"btn",type:"button",onclick:close},"Done")]);
+ if(needKey&&!has){msg.className="msg bad";msg.textContent="Add your Claude API key to start building prompts.";inp.focus()}else if(!has)inp.focus();
+}
+async function refreshHint(){const has=await T.core.invoke("key_status").catch(()=>false);if(!has){$("lstat").textContent="Add your Claude API key in Settings (Ctrl+,) to start.";$("lstat").style.color=""}else if(/API key/.test($("lstat").textContent))$("lstat").textContent=COPY[mode].hint}
+function setupNative(){
+ const W=T.window.getCurrentWindow();
+ const wc=h("div",{class:"wc"});
+ const mk=(cls,svg,label,fn)=>{const b=h("button",{type:"button",class:cls,"aria-label":label,title:label});b.innerHTML=svg;b.onclick=fn;wc.append(b)};
+ mk("","<svg width='10' height='10' viewBox='0 0 10 10'><path d='M0 5h10' stroke='currentColor'/></svg>","Minimize",()=>W.minimize());
+ mk("","<svg width='10' height='10' viewBox='0 0 10 10'><rect x='.5' y='.5' width='9' height='9' rx='1.5' fill='none' stroke='currentColor'/></svg>","Maximize",()=>W.toggleMaximize());
+ mk("x","<svg width='10' height='10' viewBox='0 0 10 10'><path d='M0 0l10 10M10 0L0 10' stroke='currentColor'/></svg>","Close",()=>W.close());
+ document.querySelector(".navr").append(wc);
+ const sb=$("setBtn");sb.hidden=false;sb.innerHTML='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>';sb.append(h("span",{class:"lbl"},"Settings"));sb.onclick=()=>openSettings(false);
+ // Feels like an app, not a web page: no browser menu, reload or print.
+ document.addEventListener("contextmenu",e=>{if(!e.target.closest("input,textarea")&&!String(getSelection()))e.preventDefault()});
+ document.addEventListener("keydown",e=>{const c=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
+  if(e.key==="F5"||(c&&["r","p","u","f","g","j"].includes(k))||(c&&e.shiftKey&&k==="i")){e.preventDefault();return}
+  if(c&&k==="n"){e.preventDefault();document.querySelector(".ov")?.remove();(!$("newBtn").hidden?$("newBtn"):$("home")).click();setTimeout(()=>$("raw").focus(),300)}
+  else if(c&&k===","){e.preventDefault();openSettings(false)}
+  else if(c&&k==="h"&&!$("histBtn").hidden){e.preventDefault();$("histBtn").click()}
+  else if(c&&e.shiftKey&&k==="c"&&!$("dock").hidden){e.preventDefault();$("copy2").click()}});
+ T.event.listen("nav",({payload:p})=>{document.querySelector(".ov")?.remove();
+  if(p==="updates"){openSettings(false);return}
+  if(p==="build"||p==="fb"){if(!$("work").hidden)$("home").click();setMode(p,true)}
+  setTimeout(()=>$("raw").focus(),300)});
+ T.event.listen("update-available",({payload:v})=>modal("Update available",`Super Prompt ${v} is ready. It takes a few seconds and keeps your history and settings.`,null,close=>[h("button",{class:"btn sec",type:"button",onclick:close},"Later"),h("button",{class:"btn",type:"button",onclick:e=>{e.target.disabled=true;e.target.textContent="Updating…";T.core.invoke("install_update").catch(()=>{close();toast("Update failed. Try again from Settings.")})}},"Install and restart")]));
+ refreshHint();
+}
+
+// ---- connect to Claude
+if(NATIVE){sample=nativeSample;setupNative()}
+else if(window.claude&&typeof window.claude.use==="function"){
+ window.claude.use("sample").then(s=>{sample=s;if(!s){$("lstat").textContent="Claude isn't available here, so building won't work.";$("lstat").style.color="#f87171"}}).catch(()=>{});
+}else if(location.hash==="#demo"||location.protocol!=="https:"){sample=demoSample();$("lstat").textContent="Demo mode: sample answers, not real Claude."}
+else{$("lstat").textContent="Open this in the Claude app to use it."}
+
+setMode(mode,false);
+
+// ---- desktop app: install, icon, window, shortcut, notifications
+let desk=null;
+const SC="Control+Shift+Space";
+function lbl(id,icon,t){const b=$(id);b.innerHTML=ic(icon,14);b.append(h("span",{class:"lbl"},t))}
+function drawIcon(){
+ const c=document.createElement("canvas");c.width=c.height=256;const x=c.getContext("2d");
+ x.fillStyle="#09090b";x.beginPath();x.roundRect(8,8,240,240,56);x.fill();
+ const g=x.createRadialGradient(128,90,10,128,128,150);g.addColorStop(0,"rgba(79,140,255,.55)");g.addColorStop(1,"rgba(79,140,255,0)");x.fillStyle=g;x.fill();
+ x.strokeStyle="rgba(255,255,255,.12)";x.lineWidth=3;x.stroke();
+ const star=(cx,cy,r)=>{x.beginPath();x.moveTo(cx,cy-r);x.quadraticCurveTo(cx+r*.12,cy-r*.12,cx+r,cy);x.quadraticCurveTo(cx+r*.12,cy+r*.12,cx,cy+r);x.quadraticCurveTo(cx-r*.12,cy+r*.12,cx-r,cy);x.quadraticCurveTo(cx-r*.12,cy-r*.12,cx,cy-r);x.fill()};
+ x.fillStyle="#fafafa";star(118,134,72);x.fillStyle="#8ab4ff";star(184,72,26);
+ return c.toDataURL("image/png")}
+async function regShortcut(){try{return await desk.globalShortcut.register(SC,()=>{desk.window.show().catch(()=>{});view(false);setTimeout(()=>$("raw").focus(),50)})}catch{return false}}
+function notifyDone(){if(NATIVE){if(!document.hasFocus())T.core.invoke("notify",{body:"Your super prompt is ready."}).catch(()=>{});return}if(desk?.notification&&document.hidden)desk.permissions.state("notifications").then(s=>{if(s==="granted")desk.notification.show({body:"Your super prompt is ready."}).catch(()=>{})}).catch(()=>{})}
+async function setupDesktop(d){
+ desk=d;
+ if(d&&d.fs){
+  d.app.dock.setIcon(drawIcon()).catch(()=>{});
+  d.window.setOptions({width:1180,height:820,minWidth:400,minHeight:520,backgroundColor:"#09090b"}).catch(()=>{});
+  const draw=async()=>{const s=await d.permissions.state("shortcuts").catch(()=>"unavailable");if(s==="unavailable"){$("scBtn").hidden=true;return}$("scBtn").hidden=false;lbl("scBtn","key",store.get("sp_sc",false)&&s==="granted"?"Ctrl+Shift+Space on":"Quick-open shortcut")};
+  if(store.get("sp_sc",false)&&await d.permissions.state("shortcuts").catch(()=>"")==="granted")await regShortcut();
+  $("scBtn").onclick=async()=>{
+   if(store.get("sp_sc",false)){await d.globalShortcut.unregister(SC).catch(()=>{});store.set("sp_sc",false);toast("Shortcut off");draw();return}
+   const st=await d.permissions.request(["shortcuts","notifications"]).catch(()=>({}));
+   if(st.shortcuts==="denied"){toast("Shortcut permission was turned down");d.permissions.manage().catch(()=>{});return}
+   if(await regShortcut()){store.set("sp_sc",true);toast("Press Ctrl+Shift+Space anywhere to open Super Prompt")}else toast("That shortcut is taken by another app");draw()};
+  draw();
+ }else if(d&&d.install){
+  const offer=async st=>{
+   if(st==="available"){$("appBtn").hidden=false;$("appBtn").classList.add("hi");lbl("appBtn","dl","Install app");$("appBtn").onclick=()=>d.install.request().then(r=>{if(r==="installed")toast("Installing. It will appear in your apps.");offer(r==="installed"?"installed":st)}).catch(()=>{})}
+   else if(st==="installed"&&d.install.open){$("appBtn").hidden=false;$("appBtn").classList.remove("hi");lbl("appBtn","ext","Open app");$("appBtn").onclick=()=>d.install.open().catch(()=>{})}
+   else $("appBtn").hidden=true};
+  offer(await d.install.state().catch(()=>"unavailable"));
+ }
+}
+if(window.claude&&typeof window.claude.use==="function")window.claude.use("desktop").then(setupDesktop).catch(()=>{});
+
+// ---- update notes: shown once after each new version
+const BUILD="6",NOTES="new Quick feedback mode. Switch to it at the top to tighten a message for a chat that's already going.";
+{const seen=store.get("sp_build",null);if(seen&&seen!==BUILD)setTimeout(()=>toast("Updated: "+NOTES),700);store.set("sp_build",BUILD)}
+
+function demoSample(){
+ const wait=ms=>new Promise(r=>setTimeout(r,ms));
+ const plan={title:"Neon Snake Arena",goal:"A snake game that feels fresh: power-ups, juicy effects and a reason to play one more round.",audience:"Casual players on phone or desktop; the asker is a beginner.",questions:[{q:"Where should it run?",options:["In the browser","Python desktop app","Roblox"],default:0},{q:"What look?",options:["Neon arcade","Pixel retro","Minimal"],default:0}],tools:[{area:"Rendering",pick:"HTML5 Canvas 2D",why:"Fast and needs no install, unlike a game engine.",alternatives:[{name:"Phaser 3",why:"If you want physics and scenes built in."},{name:"PixiJS",why:"If you want GPU-accelerated effects."}]},{area:"Game loop",pick:"Fixed-timestep loop with requestAnimationFrame",why:"Same speed on every screen refresh rate.",alternatives:[{name:"setInterval",why:"Simplest, but stutters."}]}],extras:[{name:"Combo multiplier",detail:"Eating quickly in a row boosts score.",on:true},{name:"Swipe controls",detail:"Plays well on phones.",on:true},{name:"Daily seed",detail:"Everyone gets the same map each day.",on:false}],pitfalls:["Snake can reverse into itself","Speed tied to frame rate"],done:["Runs at 60fps","Works with keyboard and swipe","High score persists"]};
+ const prompt="<role>\nYou are a game developer who ships polished browser arcade games.\n</role>\n<goal>\nBuild Neon Snake Arena, a browser snake game with power-ups and juicy effects.\n</goal>\n<requirements>\n1. Fixed-timestep loop so speed is identical at 60 and 144 Hz.\n2. Three power-ups: ghost, slow-mo, magnet.\n</requirements>\n<verification>\n- Plays at a steady 60fps on a mid-range phone.\n</verification>";
+ return async(input,o={})=>{const isPlan=/Return ONLY a JSON object/.test(input),isScore=/Score two prompts/.test(input),isJudge=/Two AI responses/.test(input);
+  const isFb=/You tighten feedback/.test(input);
+  const out=isFb?"Two things to fix:\n- The dropdown menus look like Edge's. Make them match the app.\n- The whole page scrolls. I only want the results area to scroll, like a chat.\nAlso make the score thing bigger.\n---GAPS---\n- Which part of the score should be bigger: the ring, the number or the bars?":isPlan?JSON.stringify(plan):isScore?'{"a":{"clarity":3,"specificity":1,"context":1,"ambition":2,"testability":0,"structure":1},"b":{"clarity":9,"specificity":9,"context":8,"ambition":9,"testability":8,"structure":9},"verdict":"Could name exact power-up durations."}':isJudge?'{"winner":"B","reason":"B delivered a complete, tested game."}':prompt;
+  let acc="";for(const ch of out.match(/[\s\S]{1,30}/g)){if(o.signal?.aborted)throw{name:"AbortError"};acc+=ch;o.onText&&o.onText({text:acc,delta:ch});await wait(18)}return{text:out,truncated:false}}}
+}
+</script>
+</body>
+</html>
