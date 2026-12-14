@@ -77,7 +77,9 @@ h1{font-size:clamp(30px,5vw,54px);line-height:1.04;letter-spacing:-.035em;font-w
 .chips button:hover{color:var(--ink);border-color:var(--bd2)}
 .hint{margin:16px 0 0;font-size:12.5px;color:var(--faint)}
 /* simple mode: just your request and your prompt */
-#testSec,.rail,#briefSec>h2,#briefSec>.sub,#briefSkel,#briefBody>.col>.card:not(#qCard),#briefBody>.col:last-child,#writeRow .note,.side,#test,#histBtn,#askT,#webT,.edh .fn{display:none!important}
+#testSec,.rail,#briefSec>h2,#briefSec>.sub,#briefSkel,#briefBody>.col>.card:not(#qCard),#briefBody>.col:last-child,#writeRow .note,.side,#test,#histBtn,#askT,#webT,.edh .fn,#fI{display:none!important}#wc{font-family:inherit!important;font-size:12.5px}
+#outSec .edh{border-bottom:0;background:none;padding-bottom:0}#outSec .edb{padding-top:8px}
+.stat.donemsg{display:none}
 #briefBody{display:block!important}#briefSec .ch{display:none}#qCard{border-radius:16px}#writeRow{margin-top:12px}
 #work{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important}
 .outg{grid-template-columns:minmax(0,1fr)!important}
@@ -290,11 +292,11 @@ section.blk{margin-bottom:40px}
 .ib:hover{background:var(--s3);color:var(--ink)}
 .ib:disabled{opacity:.4;cursor:default;background:none}
 @media(max-width:460px){.edh .fn{display:none}}
-.edb{padding:18px 20px 22px}
-.edb .t{font:500 12.5px var(--mono);color:var(--acct)}
+.edb{padding:26px 30px 30px;font-size:15px;line-height:1.7}
+.edb .t{font-size:13px;font-weight:600;letter-spacing:.01em;color:var(--ink);margin-bottom:4px}
 .edb .t.c{color:var(--faint)}
-.edb .s+.s{margin-top:16px}
-.edb .x{white-space:pre-wrap;overflow-wrap:anywhere;padding:4px 0 4px 14px;border-left:1px solid var(--bd2);margin:4px 0 4px 3px;font-size:14.5px}
+.edb .s+.s{margin-top:22px}
+.edb .x{white-space:pre-wrap;overflow-wrap:anywhere;color:color-mix(in srgb,var(--ink) 82%,transparent);font-size:15px}
 .edb .x.p{border:0;padding-left:0;margin-left:0}
 .docs{border:1px dashed var(--bd2);border-radius:10px;padding:10px 12px;margin-bottom:16px;font-size:13px;color:var(--mute)}
 .docs b{font:500 12.5px var(--mono);color:var(--acct);margin-right:6px}
@@ -676,7 +678,7 @@ let mode=store.get("sp_mode","build")==="fb"?"fb":"build",fbLast="";
 set("mBuild",ic("spark",14)+"Build a prompt");set("mFb",ic("ask",14)+"Quick feedback");set("fbI",ic("check",15));set("fbCopy",ic("copy",14)+"Copy");set("fbGh",ic("warn",15)+"Still a bit vague. Answer these in your message to make it clearer:");
 function setMode(m,anim){mode=m;store.set("sp_mode",m);const fb=m==="fb";requestAnimationFrame(moveModes);
  $("mBuild").setAttribute("aria-selected",String(!fb));$("mFb").setAttribute("aria-selected",String(fb));
- const c=COPY[m];$("hTitle").textContent=c.h;$("lead").textContent=c.l;$("raw").placeholder=c.ph;$("lstat").textContent=sample&&!window.claude?"Demo mode: sample answers, not real Claude.":c.hint;$("lstat").style.color="";
+ const c=COPY[m];$("hTitle").textContent=c.h;$("lead").textContent=c.l;$("raw").placeholder=c.ph;$("lstat").textContent=sample&&!window.claude&&!NATIVE?"Demo mode: sample answers, not real Claude.":c.hint;$("lstat").style.color="";
  [dT.wrap,dD.wrap,$("askT"),$("webT"),$("meBtn"),$("addDD"),$("ideas")].forEach(e=>e.hidden=fb);$("atts").hidden=fb||!S.docs.length;
  $("fbOut").hidden=!fb||!fbLast;$("go").setAttribute("aria-label",fb?"Tighten my feedback":"Build my prompt");
  if(anim&&!calm.matches){const a=$("app");a.classList.remove("fbm");void a.offsetWidth;a.classList.add("fbm")}}
@@ -728,7 +730,7 @@ function rise(root){if(calm.matches)return;[...root.querySelectorAll(".card")].f
 $("home").onclick=$("newBtn").onclick=()=>{if(ctl)ctl.abort();view(false);$("raw").focus()};
 const STN=[["Understand","Reads your request and files"],["Your call","Answer and adjust"],["Write","Drafts the prompt"],["Review","Critiques and rewrites"]];
 function steps(i){$("steps").replaceChildren(...STN.map(([a,b],k)=>{const li=h("li",{class:(k<i?"done":k===i?"on":"")+(k===i-1?" just":"")});const icn=h("div",{class:"ic"});if(k<i)icn.innerHTML=ic("check",14);else icn.textContent=String(k+1);li.append(icn,h("div",{},h("b",{},a),h("span",{},b),h("div",{class:"bar",html:"<i></i>"})));return li}))}
-function status(t,err,spin){const s=$("status");s.className="stat"+(err?" err":"");s.innerHTML=spin?'<span class="spin"></span>':"";s.append(t||"");if(err&&!$("landing").hidden){$("lstat").textContent=t;$("lstat").style.color="#f87171"}}
+function status(t,err,spin){$("status").classList.toggle("donemsg",arguments[0]==="Done.");const s=$("status");s.className="stat"+(err?" err":"");s.innerHTML=spin?'<span class="spin"></span>':"";s.append(t||"");if(err&&!$("landing").hidden){$("lstat").textContent=t;$("lstat").style.color="#f87171"}}
 function busy(on){$("go").disabled=on;$("write").disabled=on;comp.classList.toggle("busy",on);["copy","edit","doRefine","test","copy2"].forEach(id=>$(id).disabled=on||!S.final);$("dock").hidden=!S.final}
 function reqCard(){const B=$("askB");B.textContent=S.raw;if(S.gdocs.length)B.append(h("small",{},"📎 "+S.gdocs.map(x=>x.name).join(", ")));$("reqT").textContent=S.raw;const d=$("reqD");d.hidden=!S.gdocs.length;d.innerHTML=ic("clip",13);d.append(S.gdocs.length+" attached · "+S.gdocs.map(x=>x.name).join(", "))}
 
@@ -901,10 +903,11 @@ function renderPrompt(t,live){
  const P=$("prompt");
  if(live){let d=P.firstElementChild;if(!d||!d.classList.contains("live")||P.children.length>1){P.innerHTML="";d=h("div",{class:"live"});P.append(d)}d.textContent=t||"";return}
  P.innerHTML="";
- if(S.gdocs.length){const n=S.gdocs.reduce((s,d)=>s+d.text.length,0);P.append(h("div",{class:"docs"},h("b",{},"<documents>"),`${S.gdocs.length} attached · ${kch(n)} · bundled in when you copy`,h("ul",{},...S.gdocs.map(d=>h("li",{},d.name)))))}
+ if(S.gdocs.length){const n=S.gdocs.reduce((s,d)=>s+d.text.length,0);P.append(h("div",{class:"docs"},h("b",{},"Attached files"),`${S.gdocs.length} attached · ${kch(n)} · bundled in when you copy`,h("ul",{},...S.gdocs.map(d=>h("li",{},d.name)))))}
+ const nice=k=>{k=k.replace(/_/g," ");return k[0].toUpperCase()+k.slice(1)};
  const re=/<([a-z_]+)>([\s\S]*?)<\/\1>/g;let m,last=0,any=false;
  const loose=s=>{s=s.trim();if(s)P.append(h("div",{class:"s"},h("div",{class:"x p"},s)))};
- while((m=re.exec(t))){any=true;loose(t.slice(last,m.index));P.append(h("div",{class:"s"},h("div",{class:"t"},"<"+m[1]+">"),h("div",{class:"x"},m[2].trim()),h("div",{class:"t c"},"</"+m[1]+">")));last=re.lastIndex}
+ while((m=re.exec(t))){any=true;loose(t.slice(last,m.index));P.append(h("div",{class:"s"},h("div",{class:"t"},nice(m[1])),h("div",{class:"x"},m[2].trim())));last=re.lastIndex}
  if(!any)P.append(h("div",{class:"x p"},t));else loose(t.slice(last));
  $("wc").textContent=words(t)+" words";
 }
